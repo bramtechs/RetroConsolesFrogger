@@ -1,23 +1,25 @@
-@del frogger.o
-@del frogger.nes
-@del frogger.map.txt
-@del frogger.labels.txt
-@del frogger.nes.ram.nl
-@del frogger.nes.0.nl
-@del frogger.nes.1.nl
-@del frogger.nes.dbg
-@echo.
-@echo Compiling...
-\cc65\bin\ca65 frogger.s -g -o frogger.o
-@IF ERRORLEVEL 1 GOTO failure
-@echo.
-@echo Linking...
-\cc65\bin\ld65 -o frogger.nes -C frogger.cfg frogger.o -m frogger.map.txt -Ln frogger.labels.txt --dbgfile frogger.nes.dbg
-@IF ERRORLEVEL 1 GOTO failure
-@echo.
-@echo Success!
-@GOTO endbuild
-:failure
-@echo.
-@echo Build error!
-:endbuild
+
+@echo off
+setlocal
+
+set "game_name=frogger"
+
+if exist last_build rmdir /s /q last_build
+
+if exist out (
+    move out last_build
+)
+
+mkdir out
+
+ca65 %game_name%.s -g -o out/%game_name%.o
+if errorlevel 1 exit /b %errorlevel%
+
+ld65 -o out/%game_name%.nes -C %game_name%.cfg out/%game_name%.o -m out/%game_name%.map.txt -Ln out/%game_name%.labels.txt --dbgfile out/%game_name%.dbg
+if errorlevel 1 exit /b %errorlevel%
+
+if not "%~1"=="" (
+    "%~1" out/%game_name%.nes
+)
+
+endlocal

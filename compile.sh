@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 set -e
 
-cd $(dirname $0)
+game_name="frogger"
 
-rm -f frogger.o
-rm -f frogger.nes
-rm -f frogger.map.txt
-rm -f frogger.labels.txt
-rm -f frogger.nes.*
-rm -f frogger.dbg
+rm -rf last_build
 
-echo Compiling...
-ca65 frogger.s -g -o frogger.o
+if [ -d out ]; then
+    mv out last_build
+fi
 
-echo Linking...
-ld65 -o frogger.nes -C frogger.cfg frogger.o -m frogger.map.txt -Ln frogger.labels.txt --dbgfile frogger.dbg
-echo Success!
+mkdir out
+
+ca65 $game_name.s -g -o out/$game_name.o
+ld65 -o out/$game_name.nes -C $game_name.cfg out/$game_name.o -m out/$game_name.map.txt -Ln out/$game_name.labels.txt --dbgfile out/$game_name.dbg
+
+if [[ -n "$1" ]]; then
+    "$1" $game_name.nes
+fi
