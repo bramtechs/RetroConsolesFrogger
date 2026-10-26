@@ -1,6 +1,7 @@
-#! /bin/bash
-
+#!/usr/bin/env bash
 set -e
+
+cd $(dirname $0)
 
 rm -f frogger.o
 rm -f frogger.nes
