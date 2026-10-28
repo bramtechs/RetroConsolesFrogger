@@ -56,26 +56,25 @@ SIZE_OF_CAR = 3
     tya
     clc
     adc #y_offset
-    sta OAM_CARS_START + (sub_index * 4) + 0; y-coord
+    sta OAM_CARS_START + ((sub_index) * 4) + 0; y-coord
 
     lda #$0B
-    sta OAM_CARS_START + (sub_index * 4) + 1; tile to use
+    sta OAM_CARS_START + ((sub_index) * 4) + 1; tile to use
     
-    lda #%00001100
-    sta OAM_CARS_START + (sub_index * 4) + 2; attributes as explained above
-
-    txa
-    clc
-    adc #x_offset
-    sta OAM_CARS_START + (sub_index * 4) + 3; x-coord
-.endmacro
-
-.macro draw_car     car_index
     ; Bits 0–1—Indicates which of the four sprite color palette tables to use 
     ; Bit  5—Indicates whether this sprite has priority over the background
     ; Bit  6—Indicates whether to flip the sprite pattern horizontally
     ; Bit  7—Indicates whether to flip the sprite pattern vertically
+    lda #%00001100
+    sta OAM_CARS_START + ((sub_index) * 4) + 2; attributes as explained above
 
+    txa
+    clc
+    adc #x_offset
+    sta OAM_CARS_START + ((sub_index) * 4) + 3; x-coord
+.endmacro
+
+.macro draw_car     car_index
     ldx STATE_CARS_START + (car_index * SIZE_OF_CAR) + 0
     ldy STATE_CARS_START + (car_index * SIZE_OF_CAR) + 1
 
