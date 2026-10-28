@@ -205,6 +205,10 @@ wait_vblank2:
 		jmp ppu_update_end
 cont_render:
 
+	; move cars around
+	jsr update_cars
+	jsr draw_cars
+
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS

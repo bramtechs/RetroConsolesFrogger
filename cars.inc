@@ -1,37 +1,93 @@
 
 OAM_CARS_START = oam + 4
 
-.macro init_car_subsprite offset, pos_x, pos_y
-    lda #pos_y
-    sta OAM_CARS_START + (offset * 4) + 0; y-coord
-    lda #$0B
-    sta OAM_CARS_START + (offset * 4) + 1; tile to use
+; TODO(bram): actually keep track where we put things on the zeropage
+; instead of just picking some offset
+STATE_CARS_START = 14
 
-; Bits 0–1—Indicates which of the four sprite color palette tables to use 
-; Bit  5—Indicates whether this sprite has priority over the background
-; Bit  6—Indicates whether to flip the sprite pattern horizontally
-; Bit  7—Indicates whether to flip the sprite pattern vertically
-    lda #%00001100
-    sta OAM_CARS_START + (offset * 4) + 2; attributes as explained above
+; "struct" Car
+; Byte 0: X pos
+; Byte 1: Y pos
+; Byte 2: Config flags:
+;           - bit 0: left 0 / right 1
 
-    lda #pos_x
-    sta OAM_CARS_START + (offset * 4) + 3; x coordinate
-.endmacro
+SIZE_OF_CAR = 3
 
-.macro init_car index, car_x, car_y
-    init_car_subsprite 0, (car_x + 0), (car_y + 0)
-    init_car_subsprite 1, (car_x + 8), (car_y + 0)
-    init_car_subsprite 2, (car_x + 0), (car_y + 8)
-    init_car_subsprite 3, (car_x + 8), (car_y + 8)
+.macro init_car     index, pos_x, pos_y, config
+    lda #pos_x;
+    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 0; x
+    lda #pos_y;
+    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 1; y
+    lda #config;
+    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 2; config
 .endmacro
 
 .proc init_cars
-    init_car 0, 10, 10
-    init_car 1, 9, 11
-    init_car 2, 8, 12
+    init_car 0,     60, 16, %00000001
+    init_car 1,     100, 32, %00000001
+    init_car 2,     20,  64, %00000001
+
     rts
 .endproc
 
-.proc move_cars
+; ========================
+; UPDATING CARS
+; ========================
 
+.macro move_car     car_index
+    lda STATE_CARS_START + (car_index * SIZE_OF_CAR) + 0; x
+    adc #1
+    clc
+    sta STATE_CARS_START + (car_index * SIZE_OF_CAR) + 0; x
+.endmacro
+
+.proc update_cars
+    move_car 0
+    move_car 1
+    move_car 2
+    rts
+.endproc
+
+; ========================
+; DRAWING CARS
+; ========================
+
+.macro draw_car_subsprite   sub_index, x_offset, y_offset
+    tya
+    clc
+    adc #y_offset
+    sta OAM_CARS_START + (sub_index * 4) + 0; y-coord
+
+    lda #$0B
+    sta OAM_CARS_START + (sub_index * 4) + 1; tile to use
+    
+    lda #%00001100
+    sta OAM_CARS_START + (sub_index * 4) + 2; attributes as explained above
+
+    txa
+    clc
+    adc #x_offset
+    sta OAM_CARS_START + (sub_index * 4) + 3; x-coord
+.endmacro
+
+.macro draw_car     car_index
+    ; Bits 0–1—Indicates which of the four sprite color palette tables to use 
+    ; Bit  5—Indicates whether this sprite has priority over the background
+    ; Bit  6—Indicates whether to flip the sprite pattern horizontally
+    ; Bit  7—Indicates whether to flip the sprite pattern vertically
+
+    ldx STATE_CARS_START + (car_index * SIZE_OF_CAR) + 0
+    ldy STATE_CARS_START + (car_index * SIZE_OF_CAR) + 1
+
+    draw_car_subsprite (car_index * 4) + 0,   0, 0
+    draw_car_subsprite (car_index * 4) + 1,   8, 0
+    draw_car_subsprite (car_index * 4) + 2,   0, 8
+    draw_car_subsprite (car_index * 4) + 3,   8, 8
+.endmacro
+
+.proc draw_cars
+    draw_car 0
+    draw_car 1
+    draw_car 2
+    rts
 .endproc
