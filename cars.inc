@@ -1,34 +1,34 @@
 
 OAM_CARS_START = oam + 4
 
-.mac init_car_subsprite x, y
-    lda (y)
-    sta OAM_CARS_START + 0; y-coord
+.macro init_car_subsprite offset, pos_x, pos_y
+    lda #pos_y
+    sta OAM_CARS_START + (offset * 4) + 0; y-coord
     lda #$0B
-    sta OAM_CARS_START + 1; tile to use
+    sta OAM_CARS_START + (offset * 4) + 1; tile to use
 
 ; Bits 0–1—Indicates which of the four sprite color palette tables to use 
 ; Bit  5—Indicates whether this sprite has priority over the background
 ; Bit  6—Indicates whether to flip the sprite pattern horizontally
 ; Bit  7—Indicates whether to flip the sprite pattern vertically
     lda #%00001100
-    sta OAM_CARS_START + 2; attributes as explained above
+    sta OAM_CARS_START + (offset * 4) + 2; attributes as explained above
 
-    lda (x)
-    sta OAM_CARS_START + 3; x coordinate
-.endmac
+    lda #pos_x
+    sta OAM_CARS_START + (offset * 4) + 3; x coordinate
+.endmacro
 
-.mac init_car x,y
-    init_car_subsprite (x + 0), (y + 0)
-    init_car_subsprite (x + 1), (y + 0)
-    init_car_subsprite (x + 0), (y + 1)
-    init_car_subsprite (x + 1), (y + 1)
-.endmac
+.macro init_car index, car_x, car_y
+    init_car_subsprite 0, (car_x + 0), (car_y + 0)
+    init_car_subsprite 1, (car_x + 8), (car_y + 0)
+    init_car_subsprite 2, (car_x + 0), (car_y + 8)
+    init_car_subsprite 3, (car_x + 8), (car_y + 8)
+.endmacro
 
 .proc init_cars
-    init_car 10, 10
-    init_car 9, 11
-    init_car 8, 12
+    init_car 0, 10, 10
+    init_car 1, 9, 11
+    init_car 2, 8, 12
     rts
 .endproc
 
