@@ -1,3 +1,5 @@
+.include "sprites.s"
+
 ; CH05 - Programming Games for NES
 ; Base NES game shell demo
 
