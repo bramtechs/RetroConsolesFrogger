@@ -1,6 +1,8 @@
 ; CH05 - Programming Games for NES
 ; Base NES game shell demo
 
+.include "cars.inc"
+
 ;*****************************************************************
 ; Define NES control register values
 ;*****************************************************************
@@ -203,6 +205,10 @@ wait_vblank2:
 		jmp ppu_update_end
 cont_render:
 
+	; move cars around
+	jsr update_cars
+	jsr draw_cars
+
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -285,7 +291,7 @@ textloop:
 	jmp textloop
  	:
 
- 	; place our bat sprite on the screen
+ 	; place our frog sprite on the screen
  	lda #180
  	sta oam ; set Y
  	lda #120
@@ -295,6 +301,9 @@ textloop:
  	lda #0
  	sta oam + 2 ; set attributes
  	
+	;; place our car sprites on the screen
+	jsr init_cars
+
  	; get the screen to render
  	jsr ppu_update
 
