@@ -77,8 +77,9 @@ INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
 
 nmi_ready:			.res 1 ; set to 1 to push a PPU frame update, 
 					   ;        2 to turn rendering off next NMI
-gamepad_buttons:	.res 1 ; stores the current gamepad values
-
+buttons_held:		.res 1 ; stores the current gamepad values
+buttons_held_prev:	.res 1 ; stores the previous frame gamepad values
+buttons_pressed:	.res 1 ; stores if the buttons was pressed THIS frame
 ;*****************************************************************
 ; Sprite OAM Data area - copied to VRAM in NMI routine
 ;*****************************************************************

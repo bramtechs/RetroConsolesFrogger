@@ -1,6 +1,10 @@
 .segment "CODE"
 
 .proc poll_inputs
+    ; first save the current input to the previous input
+    lda buttons_held
+    sta buttons_held_prev
+
     lda #1
     sta JOYPAD1 ; let the controller write to latch 
     lda #0
@@ -15,9 +19,16 @@
 
         ; store the button press by "pushing it" from the right 
         ; so after 8 rotates all butons will be at their correct position
-        ror gamepad_buttons
+        ror buttons_held
 
         dex 
-        bne button_loop ; if x is not 0 read next button
+        bne button_loop ; if x register is not 0 read next button
+
+    
+    lda buttons_held_prev ; get the previously held buttons
+    eor #$FF ; flip al bits of the previously held buttons
+    and buttons_held ; if NOT previously held AND currently held THEN button was pressed this frame
+    sta buttons_pressed ; keep the just pressed value in buttons_pressed variable
+
     rts 
 .endproc
