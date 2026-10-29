@@ -1,3 +1,4 @@
+.segment "CODE"
 
 OAM_CARS_START = oam + 4
 

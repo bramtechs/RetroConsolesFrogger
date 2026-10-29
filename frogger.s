@@ -1,6 +1,7 @@
 ; CH05 - Programming Games for NES
 ; Base NES game shell demo
 
+.include "input.inc" 
 .include "cars.inc"
 
 ;*****************************************************************
@@ -21,20 +22,20 @@ SPRITE_DMA = $4014 ; Sprite DMA Register
 ; Define APU Registers
 APU_DM_CONTROL = $4010 ; APU Delta Modulation Control Register (Write)
 APU_CLOCK = $4015 ; APU Sound/Vertical Clock Signal Register (Read/Write)
+APU_FRAME_COUNTER = $4017
 
 ; Joystick/Controller values
 JOYPAD1 = $4016 ; Joypad 1 (Read/Write)
-JOYPAD2 = $4017 ; Joypad 2 (Read/Write)
 
 ; Gamepad bit values
-PAD_A      = $01
-PAD_B      = $02
-PAD_SELECT = $04
-PAD_START  = $08
-PAD_U      = $10
-PAD_D      = $20
-PAD_L      = $40
-PAD_R      = $80
+PAD_A      = %00000001
+PAD_B      = %00000010
+PAD_SELECT = %00000100
+PAD_START  = %00001000
+PAD_U      = %00010000
+PAD_D      = %00100000
+PAD_L      = %01000000
+PAD_R      = %10000000
 
 ;*****************************************************************
 ; Define NES cartridge Header
@@ -74,9 +75,9 @@ INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
 
 .segment "ZEROPAGE"
 
-nmi_ready:		.res 1 ; set to 1 to push a PPU frame update, 
+nmi_ready:			.res 1 ; set to 1 to push a PPU frame update, 
 					   ;        2 to turn rendering off next NMI
-gamepad:		.res 1 ; stores the current gamepad values
+gamepad_buttons:	.res 1 ; stores the current gamepad values
 
 ;*****************************************************************
 ; Sprite OAM Data area - copied to VRAM in NMI routine
@@ -129,7 +130,7 @@ palette: .res 32 ; current palette buffer
 	sta PPU_MASK	; disable rendering
 	sta APU_DM_CONTROL	; disable DMC IRQ
 	lda #$40
-	sta JOYPAD2		; disable APU frame IRQ
+	sta APU_FRAME_COUNTER		; disable APU frame IRQ
 
 	cld			; disable decimal mode
 	ldx #$FF
@@ -292,16 +293,16 @@ textloop:
  	:
 
  	; place our frog sprite on the screen
- 	lda #180
+ 	lda #180 ; y coordinate
  	sta oam ; set Y
- 	lda #120
+ 	lda #120 ; x coordinate
  	sta oam + 3 ; set X
  	lda #1
  	sta oam + 1 ; set pattern
  	lda #0
  	sta oam + 2 ; set attributes
  	
-	;; place our car sprites on the screen
+	; place our car sprites on the screen
 	jsr init_cars
 
  	; get the screen to render
@@ -312,31 +313,36 @@ textloop:
  	lda nmi_ready
  	cmp #0
  	bne mainloop
- 	; read the gamepad
- 	jsr gamepad_poll
- 	; now move the bat if left or right pressed
- 	lda gamepad
- 	and #PAD_L
- 	beq NOT_GAMEPAD_LEFT
- 		; gamepad has been pressed left
- 		lda oam + 3 ; get current X
- 		cmp #0
- 		beq NOT_GAMEPAD_LEFT
- 		sec
- 		sbc #1
- 		sta oam + 3 ; change X to the left
- NOT_GAMEPAD_LEFT:
- 	lda gamepad
- 	and #PAD_R
- 	beq NOT_GAMEPAD_RIGHT
- 		; gamepad has been pressed right
- 		lda oam + 3 ; get current X
- 		cmp #248
- 		beq NOT_GAMEPAD_RIGHT
- 		clc
- 		adc #1
- 		sta oam + 3 ; change X to the left
- NOT_GAMEPAD_RIGHT:
+
+ 	jsr poll_inputs ; read the gamepad
+
+; ; this code is from the book
+; ; now move the bat if left or right pressed
+;  	lda gamepad
+;  	and #PAD_L
+;  	beq NOT_GAMEPAD_LEFT
+;  		; gamepad has been pressed left
+;  		lda oam + 3 ; get current X
+;  		cmp #0
+;  		beq NOT_GAMEPAD_LEFT
+;  		sec
+;  		sbc #1
+;  		sta oam + 3 ; change X to the left
+;  NOT_GAMEPAD_LEFT:
+;  	lda gamepad
+;  	and #PAD_R
+;  	beq NOT_GAMEPAD_RIGHT
+;  		; gamepad has been pressed right
+;  		lda oam + 3 ; get current X
+;  		cmp #248
+;  		beq NOT_GAMEPAD_RIGHT
+;  		clc
+;  		adc #1
+;  		sta oam + 3 ; change X to the left
+;  NOT_GAMEPAD_RIGHT:
+
+
+
 
  	; ensure our changes are rendered
  	lda #1
@@ -373,35 +379,6 @@ textloop:
  	rts
  .endproc
 
-;*****************************************************************
-; gamepad_poll: this reads the gamepad state into the variable labelled "gamepad"
-; This only reads the first gamepad, and also if DPCM samples are played they can
-; conflict with gamepad reading, which may give incorrect results.
-;*****************************************************************
-
-.segment "CODE"
-.proc gamepad_poll
-	; strobe the gamepad to latch current button state
-	lda #1
-	sta JOYPAD1
-	lda #0
-	sta JOYPAD1
-	; read 8 bytes from the interface at $4016
-	ldx #8
-loop:
-	pha
-	lda JOYPAD1
-	; combine low two bits and store in carry bit
-	and #%00000011
-	cmp #%00000001
-	pla
-	; rotate carry into gamepad variable
-	ror
-	dex
-	bne loop
-	sta gamepad
-	rts
-.endproc
 
 ;*****************************************************************
 ; Our default palette table 16 entries for tiles and 16 entries for sprites
