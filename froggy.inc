@@ -38,53 +38,53 @@ oam_frog: .res (4 * 4)
 
     .if .xmatch(direction, LEFT)
         ; TODO
-	    store_sprite 0, SPR_PATTERN, #2
-	    store_sprite 0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+	    store_sprite_at oam_frog + 0, SPR_PATTERN, #2
+	    store_sprite_at oam_frog +0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
 
-	    store_sprite 1, SPR_PATTERN, #2
-	    store_sprite 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
+	    store_sprite_at oam_frog + 1, SPR_PATTERN, #2
+	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
 
-	    store_sprite 2, SPR_PATTERN, #3
-	    store_sprite 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+	    store_sprite_at oam_frog + 2, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
 
-	    store_sprite 3, SPR_PATTERN, #3
-	    store_sprite 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
+	    store_sprite_at oam_frog + 3, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
     .elseif .xmatch(direction, RIGHT)
-	    store_sprite 0, SPR_PATTERN, #3
-	    store_sprite 0, SPR_ATTRIBUTES, #0
+	    store_sprite_at oam_frog + 0, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
 
-	    store_sprite 1, SPR_PATTERN, #3
-	    store_sprite 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+	    store_sprite_at oam_frog + 1, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
 
-	    store_sprite 2, SPR_PATTERN, #2
-	    store_sprite 2, SPR_ATTRIBUTES, #0
+	    store_sprite_at oam_frog + 2, SPR_PATTERN, #2
+	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #0
 
-	    store_sprite 3, SPR_PATTERN, #2
-	    store_sprite 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+	    store_sprite_at oam_frog + 3, SPR_PATTERN, #2
+	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
     .elseif .xmatch(direction, DOWN)
-	    store_sprite 0, SPR_PATTERN, #1
-	    store_sprite 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+	    store_sprite_at oam_frog + 0, SPR_PATTERN, #1
+	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
 
-	    store_sprite 1, SPR_PATTERN, #0
-	    store_sprite 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+	    store_sprite_at oam_frog + 1, SPR_PATTERN, #0
+	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
 
-	    store_sprite 2, SPR_PATTERN, #1
-	    store_sprite 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
+	    store_sprite_at oam_frog + 2, SPR_PATTERN, #1
+	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
 
-	    store_sprite 3, SPR_PATTERN, #0
-	    store_sprite 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
+	    store_sprite_at oam_frog + 3, SPR_PATTERN, #0
+	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
     .elseif .xmatch(direction, UP)
-	    store_sprite 0, SPR_PATTERN, #0
-	    store_sprite 0, SPR_ATTRIBUTES, #0
+	    store_sprite_at oam_frog + 0, SPR_PATTERN, #0
+	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
 
-	    store_sprite 1, SPR_PATTERN, #1
-	    store_sprite 1, SPR_ATTRIBUTES, #0
+	    store_sprite_at oam_frog + 1, SPR_PATTERN, #1
+	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #0
 
-	    store_sprite 2, SPR_PATTERN, #0
-	    store_sprite 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+	    store_sprite_at oam_frog + 2, SPR_PATTERN, #0
+	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
 
-	    store_sprite 3, SPR_PATTERN, #1
-	    store_sprite 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+	    store_sprite_at oam_frog + 3, SPR_PATTERN, #1
+	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
 	.else
 		.assert 0, warning, "Invalid direction given"
     .endif
@@ -105,20 +105,20 @@ oam_frog: .res (4 * 4)
     ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
 
     lda froggy_x_pos
-    store_sprite 0, SPR_X
-    store_sprite 1, SPR_X
+    store_sprite_at oam_frog +0, SPR_X
+    store_sprite_at oam_frog +1, SPR_X
     clc
     adc #8
-    store_sprite 2, SPR_X
-    store_sprite 3, SPR_X
+    store_sprite_at oam_frog +2, SPR_X
+    store_sprite_at oam_frog +3, SPR_X
 
     lda froggy_y_pos
-    store_sprite 0, SPR_Y
-    store_sprite 2, SPR_Y
+    store_sprite_at oam_frog + 0, SPR_Y
+    store_sprite_at oam_frog + 2, SPR_Y
     clc
     adc #8
-    store_sprite 1, SPR_Y
-    store_sprite 3, SPR_Y
+    store_sprite_at oam_frog + 1, SPR_Y
+    store_sprite_at oam_frog + 3, SPR_Y
 
     rts
 .endproc
