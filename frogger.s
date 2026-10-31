@@ -3,7 +3,7 @@
 
 .include "sprites.inc"
 .include "input.inc" 
-.include "froggy_movement.inc"
+.include "froggy.inc"
 .include "cars.inc"
 
 ;*****************************************************************
