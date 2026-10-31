@@ -208,8 +208,6 @@ wait_vblank2:
 		jmp ppu_update_end
 cont_render:
 
-	; move cars around
-	jsr update_cars
 	jsr draw_cars
 
 	; transfer sprite OAM data using DMA
@@ -343,8 +341,8 @@ textloop:
 ;  		sta oam + 3 ; change X to the left
 ;  NOT_GAMEPAD_RIGHT:
 
-
-
+	; move cars around
+	jsr update_cars
 
  	; ensure our changes are rendered
  	lda #1
