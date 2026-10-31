@@ -77,7 +77,8 @@ buttons_pressed:	.res 1 ; stores if the buttons was pressed THIS frame
 ;*****************************************************************
 
 .segment "OAM"
-oam: .res 256	; sprite OAM data
+oam: .res 0	; sprite OAM data
+; check included files
 
 ;*****************************************************************
 ; Remainder of normal RAM area

@@ -2,6 +2,8 @@
 froggy_x_pos: 		.res 1 ; x pos of the player
 froggy_y_pos: 		.res 1 ; y pos of the player
 
+.segment "OAM"
+oam_frog: .res (4 * 4)
 
 .segment "CODE"
 
