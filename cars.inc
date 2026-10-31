@@ -1,32 +1,31 @@
-; TODO(bram): actually keep track where we put things on the zeropage
-; instead of just picking some offset
-STATE_CARS_START = 14
-
 ; "struct" Car
 ; Byte 0: X pos
 ; Byte 1: Y pos
 ; Byte 2: speed
 ; Byte 3: Config flags:
-;           - bit 0: left 0 / right 1
+;         - bit 0: left 0 / right 1
 
 SIZE_OF_CAR = 4
 SIZE_OF_SPRITE = 4
 NUMBER_OF_CARS = 4
 
+.segment "ZEROPAGE"
+cars_state: .res SIZE_OF_CAR * NUMBER_OF_CARS
+
 .segment "OAM"
-oam_cars: .res (NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE)
+oam_cars: .res NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE
 
 .segment "CODE"
 
 .macro init_car     index, pos_x, pos_y, speed, config
     lda #pos_x;
-    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 0; x
+    sta cars_state + (index * SIZE_OF_CAR) + 0; x
     lda #pos_y;
-    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 1; y
+    sta cars_state + (index * SIZE_OF_CAR) + 1; y
     lda #speed;
-    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 2; speed
+    sta cars_state + (index * SIZE_OF_CAR) + 2; speed
     lda #config;
-    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 3; config
+    sta cars_state + (index * SIZE_OF_CAR) + 3; config
 .endmacro
 
 .proc init_cars
@@ -43,7 +42,7 @@ oam_cars: .res (NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE)
 ; ========================
 
 .proc update_cars
-    ldx #STATE_CARS_START; X is start of next car "struct"
+    ldx #cars_state; X is start of next car "struct"
     ldy #0; car counter
 
 update_car:
@@ -83,7 +82,7 @@ update_car:
 ; ========================
 
 .proc draw_cars
-    ldx #STATE_CARS_START
+    ldx #cars_state
     ldy #0
 
 @draw_car:
