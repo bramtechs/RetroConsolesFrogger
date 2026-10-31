@@ -9,25 +9,29 @@ STATE_CARS_START = 14
 ; "struct" Car
 ; Byte 0: X pos
 ; Byte 1: Y pos
-; Byte 2: Config flags:
+; Byte 2: speed
+; Byte 3: Config flags:
 ;           - bit 0: left 0 / right 1
 
-SIZE_OF_CAR = 3
-NUMBER_OF_CARS = 3
+SIZE_OF_CAR = 4
+NUMBER_OF_CARS = 4
 
-.macro init_car     index, pos_x, pos_y, config
+.macro init_car     index, pos_x, pos_y, speed, config
     lda #pos_x;
     sta STATE_CARS_START + (index * SIZE_OF_CAR) + 0; x
     lda #pos_y;
     sta STATE_CARS_START + (index * SIZE_OF_CAR) + 1; y
+    lda #speed;
+    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 2; speed
     lda #config;
-    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 2; config
+    sta STATE_CARS_START + (index * SIZE_OF_CAR) + 3; config
 .endmacro
 
 .proc init_cars
-    init_car 0,     60,  16, %00000001
-    init_car 1,     100, 32, %00000000
-    init_car 2,     20,  64, %00000001
+    init_car 0,     60,  16, 1, %00000001
+    init_car 1,     100, 32, 2, %00000000
+    init_car 2,     20,  64, 1, %00000001
+    init_car 3,     5,   90, 4, %00000001
 
     rts
 .endproc
@@ -41,7 +45,7 @@ NUMBER_OF_CARS = 3
     ldy #0; car counter
 
 update_car:
-    lda 2, X; config flags
+    lda 3, X; config flags
 
     clc
     lsr; shift right so 0th bit pops off into C
@@ -50,11 +54,11 @@ update_car:
     bcs :+
 ; move car left
     clc
-    sbc #2
+    sbc 2, X
     jmp :++
 : ; move car right
     clc
-    adc #2
+    adc 2, X
 : ; apply car move in x dir
     sta 0, X;
 
@@ -110,5 +114,6 @@ update_car:
     draw_car 0
     draw_car 1
     draw_car 2
+    draw_car 3
     rts
 .endproc
