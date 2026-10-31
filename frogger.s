@@ -1,6 +1,14 @@
 ; CH05 - Programming Games for NES
 ; Base NES game shell demo
 
+;*****************************************************************
+; Sprite OAM Data area - copied to VRAM in NMI routine
+;*****************************************************************
+
+.segment "OAM"
+oam: .res 0	; sprite OAM data
+; check included files
+
 .include "sprites.inc"
 .include "input.inc" 
 .include "froggy.inc"
@@ -71,14 +79,6 @@ buttons_held:		.res 1 ; stores the current gamepad values
 buttons_held_prev:	.res 1 ; stores the previous frame gamepad values
 buttons_pressed:	.res 1 ; stores if the buttons was pressed THIS frame
 
-
-;*****************************************************************
-; Sprite OAM Data area - copied to VRAM in NMI routine
-;*****************************************************************
-
-.segment "OAM"
-oam: .res 0	; sprite OAM data
-; check included files
 
 ;*****************************************************************
 ; Remainder of normal RAM area
