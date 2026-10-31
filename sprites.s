@@ -16,28 +16,37 @@ AFLAG_PRIORITY = %00100000
 AFLAG_FLIP_X = %01000000
 AFLAG_FLIP_Y = %10000000
 
-SPR_X = $03 ; Sprite X (left)
-SPR_Y = $00 ; Sprite Y (top + 1)
-SPR_PATTERN = $01 ; 
-SPR_ATTRIBUTES = $02 ; Sprite attribute
+ATTRIB_X = $03 ; Sprite X (left)
+ATTRIB_Y = $00 ; Sprite Y (top + 1)
+ATTRIB_PATTERN = $01 ; Sprite pattern
+ATTRIB_ATTRIBUTES = $02 ; Sprite attribute
 
 .mac assert_in_sprite_range sprite_addr
     .assert sprite_addr < $0100, error, "Sprite address out of range"
 .endmac
 
-.mac load_sprite index, offset
-    assert_in_sprite_range ((index * 4) + offset) ; Check if value is in range
-
-    lda oam + ((index * 4) + offset)
+.mac load_sprite index, offset ; Assumes Y/X is incremented by 4 every time when substituting index for it
+	.assert offset <= $03, error, "Offset out of range"
+	.if .xmatch({index}, x) || .xmatch({index}, y)
+		lda oam + (offset), index ; Assumes Y/X are incremented by 4 every time
+	.else
+		assert_in_sprite_range ((index * 4) + offset) ; Check if value is in range
+    	lda oam + ((index * 4) + offset)
+	.endif
 .endmac
 
-.mac store_sprite index, offset, value
-    assert_in_sprite_range ((index * 4) + offset)
-
+.mac store_sprite index, offset, value ; Assumes Y/X is incremented by 4 every time when substituting index for it
     .ifnblank value
     lda value ; Load value into A if provided
     .endif
-    sta oam + ((index * 4) + offset)
+
+    .assert offset <= $03, error, "Offset out of range"
+	.if .xmatch({index}, x) || .xmatch({index}, y)
+		sta oam + (offset), index
+	.else
+		assert_in_sprite_range ((index * 4) + offset) ; Check if value is in range
+    	sta oam + ((index * 4) + offset)
+	.endif
 .endmac
 
 
