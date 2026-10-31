@@ -21,16 +21,11 @@ ATTRIB_Y = $00 ; Sprite Y (top + 1)
 ATTRIB_PATTERN = $01 ; Sprite pattern
 ATTRIB_ATTRIBUTES = $02 ; Sprite attribute
 
-.mac assert_in_sprite_range sprite_addr
-    .assert sprite_addr < $0100, error, "Sprite address out of range"
-.endmac
-
 .mac load_sprite index, offset ; Assumes Y/X is incremented by 4 every time when substituting index for it
 	.assert offset <= $03, error, "Offset out of range"
 	.if .xmatch({index}, x) || .xmatch({index}, y)
 		lda oam + (offset), index ; Assumes Y/X are incremented by 4 every time
 	.else
-		assert_in_sprite_range ((index * 4) + offset) ; Check if value is in range
     	lda oam + ((index * 4) + offset)
 	.endif
 .endmac
@@ -44,7 +39,6 @@ ATTRIB_ATTRIBUTES = $02 ; Sprite attribute
 	.if .xmatch({index}, x) || .xmatch({index}, y)
 		sta oam + (offset), index
 	.else
-		assert_in_sprite_range ((index * 4) + offset) ; Check if value is in range
     	sta oam + ((index * 4) + offset)
 	.endif
 .endmac
@@ -107,3 +101,18 @@ ATTRIB_ATTRIBUTES = $02 ; Sprite attribute
 		.assert 0, warning, "Invalid direction given"
     .endif
 .endmac
+
+
+.segment "RODATA"
+default_palette:
+; Backgrounds
+.byte $0F,$28,$0E,$2D ; 0 (road tiles)
+.byte $0F,$09,$19,$29 ; 
+.byte $0F,$01,$11,$21 ; 
+.byte $0F,$00,$10,$30 ; 
+
+; Sprites
+.byte $0F,$1A,$2A,$2B ; 0 (froggy)
+.byte $0F,$14,$24,$34 ; 
+.byte $0F,$1B,$2B,$3B ; 
+.byte $0F,$12,$22,$32 ; 
