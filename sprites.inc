@@ -16,10 +16,10 @@ AFLAG_PRIORITY = %00100000
 AFLAG_FLIP_X = %01000000
 AFLAG_FLIP_Y = %10000000
 
-ATTRIB_X = $03 ; Sprite X (left)
-ATTRIB_Y = $00 ; Sprite Y (top + 1)
-ATTRIB_PATTERN = $01 ; Sprite pattern
-ATTRIB_ATTRIBUTES = $02 ; Sprite attribute
+SPR_X = $03 ; Sprite X (left)
+SPR_Y = $00 ; Sprite Y (top + 1)
+SPR_PATTERN = $01 ; Sprite pattern
+SPR_ATTRIBUTES = $02 ; Sprite attribute
 
 .mac load_sprite index, offset ; Assumes Y/X is incremented by 4 every time when substituting index for it
 	.assert offset <= $03, error, "Offset out of range"
