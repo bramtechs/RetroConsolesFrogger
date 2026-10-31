@@ -32,7 +32,7 @@ NUMBER_OF_CARS = 4
     init_car 0,     60,  16, 1, %00000001
     init_car 1,     100, 32, 2, %00000000
     init_car 2,     20,  64, 1, %00000001
-    init_car 3,     5,   90, 4, %00000001
+    init_car 3,     5,   80, 4, %00000001
 
     rts
 .endproc

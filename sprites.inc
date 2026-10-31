@@ -45,8 +45,8 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 
 
 .mac froggy_look direction
-    ; 0 = TL, 1 = BL
-    ; 2 = TR, 2 = BR
+    ; 0 = TOP_LEFT, 2 = TOP_RIGHT
+    ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
 
     .if .xmatch(direction, LEFT)
         ; TODO

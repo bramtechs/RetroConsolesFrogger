@@ -40,8 +40,8 @@ froggy_y_pos: 		.res 1 ; y pos of the player
 
 
 .proc draw_froggy
-    ; 0 = TL, 1 = BL
-    ; 2 = TR, 2 = BR
+    ; 0 = TOP_LEFT, 2 = TOP_RIGHT
+    ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
 
     lda froggy_x_pos
     store_sprite 0, SPR_X
