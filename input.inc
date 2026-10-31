@@ -1,3 +1,17 @@
+; Joystick/Controller values
+JOYPAD1 = $4016 ; Joypad 1 (Read/Write)
+
+; Gamepad bit values
+PAD_A      = %00000001
+PAD_B      = %00000010
+PAD_SELECT = %00000100
+PAD_START  = %00001000
+PAD_UP      = %00010000
+PAD_DOWN      = %00100000
+PAD_LEFT      = %01000000
+PAD_RIGHT      = %10000000
+
+
 .segment "CODE"
 
 .proc poll_inputs
@@ -26,7 +40,7 @@
 
     
     lda buttons_held_prev ; get the previously held buttons
-    eor #$FF ; flip al bits of the previously held buttons
+    eor #$FF ; flip al bits of the previously held buttons (neccesary for next instruction)
     and buttons_held ; if NOT previously held AND currently held THEN button was pressed this frame
     sta buttons_pressed ; keep the just pressed value in buttons_pressed variable
 

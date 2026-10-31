@@ -4,6 +4,7 @@
 ; Base NES game shell demo
 
 .include "input.inc" 
+.include "froggy_movement.inc"
 .include "cars.inc"
 
 ;*****************************************************************
@@ -25,19 +26,6 @@ SPRITE_DMA = $4014 ; Sprite DMA Register
 APU_DM_CONTROL = $4010 ; APU Delta Modulation Control Register (Write)
 APU_CLOCK = $4015 ; APU Sound/Vertical Clock Signal Register (Read/Write)
 APU_FRAME_COUNTER = $4017
-
-; Joystick/Controller values
-JOYPAD1 = $4016 ; Joypad 1 (Read/Write)
-
-; Gamepad bit values
-PAD_A      = %00000001
-PAD_B      = %00000010
-PAD_SELECT = %00000100
-PAD_START  = %00001000
-PAD_U      = %00010000
-PAD_D      = %00100000
-PAD_L      = %01000000
-PAD_R      = %10000000
 
 ;*****************************************************************
 ; Define NES cartridge Header
@@ -78,10 +66,13 @@ INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
 .segment "ZEROPAGE"
 
 nmi_ready:			.res 1 ; set to 1 to push a PPU frame update, 
-					   ;        2 to turn rendering off next NMI
+					  	   ;        2 to turn rendering off next NMI
+
 buttons_held:		.res 1 ; stores the current gamepad values
 buttons_held_prev:	.res 1 ; stores the previous frame gamepad values
 buttons_pressed:	.res 1 ; stores if the buttons was pressed THIS frame
+
+
 ;*****************************************************************
 ; Sprite OAM Data area - copied to VRAM in NMI routine
 ;*****************************************************************
@@ -318,6 +309,7 @@ textloop:
  	bne mainloop
 
  	jsr poll_inputs ; read the gamepad
+	jsr update_froggy_position
 
 ; ; this code is from the book
 ; ; now move the bat if left or right pressed
