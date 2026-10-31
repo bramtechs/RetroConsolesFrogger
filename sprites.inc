@@ -101,3 +101,18 @@ ATTRIB_ATTRIBUTES = $02 ; Sprite attribute
 		.assert 0, warning, "Invalid direction given"
     .endif
 .endmac
+
+
+.segment "RODATA"
+default_palette:
+; Backgrounds
+.byte $0F,$28,$0E,$2D ; 0 (road tiles)
+.byte $0F,$09,$19,$29 ; 
+.byte $0F,$01,$11,$21 ; 
+.byte $0F,$00,$10,$30 ; 
+
+; Sprites
+.byte $0F,$1A,$2A,$2B ; 0 (froggy)
+.byte $0F,$14,$24,$34 ; 
+.byte $0F,$1B,$2B,$3B ; 
+.byte $0F,$12,$22,$32 ; 
