@@ -32,6 +32,65 @@ oam_frog: .res (4 * 4)
 .endmacro
 
 
+.mac froggy_look direction
+    ; 0 = TOP_LEFT, 2 = TOP_RIGHT
+    ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
+
+    .if .xmatch(direction, LEFT)
+        ; TODO
+	    store_sprite 0, SPR_PATTERN, #2
+	    store_sprite 0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+
+	    store_sprite 1, SPR_PATTERN, #2
+	    store_sprite 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
+
+	    store_sprite 2, SPR_PATTERN, #3
+	    store_sprite 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+
+	    store_sprite 3, SPR_PATTERN, #3
+	    store_sprite 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
+    .elseif .xmatch(direction, RIGHT)
+	    store_sprite 0, SPR_PATTERN, #3
+	    store_sprite 0, SPR_ATTRIBUTES, #0
+
+	    store_sprite 1, SPR_PATTERN, #3
+	    store_sprite 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+
+	    store_sprite 2, SPR_PATTERN, #2
+	    store_sprite 2, SPR_ATTRIBUTES, #0
+
+	    store_sprite 3, SPR_PATTERN, #2
+	    store_sprite 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+    .elseif .xmatch(direction, DOWN)
+	    store_sprite 0, SPR_PATTERN, #1
+	    store_sprite 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+
+	    store_sprite 1, SPR_PATTERN, #0
+	    store_sprite 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+
+	    store_sprite 2, SPR_PATTERN, #1
+	    store_sprite 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
+
+	    store_sprite 3, SPR_PATTERN, #0
+	    store_sprite 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
+    .elseif .xmatch(direction, UP)
+	    store_sprite 0, SPR_PATTERN, #0
+	    store_sprite 0, SPR_ATTRIBUTES, #0
+
+	    store_sprite 1, SPR_PATTERN, #1
+	    store_sprite 1, SPR_ATTRIBUTES, #0
+
+	    store_sprite 2, SPR_PATTERN, #0
+	    store_sprite 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+
+	    store_sprite 3, SPR_PATTERN, #1
+	    store_sprite 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+	.else
+		.assert 0, warning, "Invalid direction given"
+    .endif
+.endmac
+
+
 .proc update_froggy_position
     update_direction_negative PAD_UP, froggy_y_pos, UP       ; update the y position
     update_direction_positive PAD_DOWN, froggy_y_pos, DOWN   ; update the y position
@@ -64,12 +123,13 @@ oam_frog: .res (4 * 4)
     rts
 .endproc
 
+
 .proc init_froggy
-    lda #120 ; x starting pos frog
+    lda #112 ; x starting pos frog
     sta froggy_x_pos
     lda #208 ; y starting pos frog
     sta froggy_y_pos
     froggy_look UP ; let the frog face up at the start
-    jsr draw_froggy
+    jsr draw_froggy ; apply our changes by writing to the oam
     rts
 .endproc

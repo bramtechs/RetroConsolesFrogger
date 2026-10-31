@@ -53,65 +53,6 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 	.endif
 .endmac
 
-; TODO: maybe this macro should be moved to froggy.inc
-.mac froggy_look direction
-    ; 0 = TOP_LEFT, 2 = TOP_RIGHT
-    ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
-
-    .if .xmatch(direction, LEFT)
-        ; TODO
-	    store_sprite 0, SPR_PATTERN, #2
-	    store_sprite 0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite 1, SPR_PATTERN, #2
-	    store_sprite 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-
-	    store_sprite 2, SPR_PATTERN, #3
-	    store_sprite 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite 3, SPR_PATTERN, #3
-	    store_sprite 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-    .elseif .xmatch(direction, RIGHT)
-	    store_sprite 0, SPR_PATTERN, #3
-	    store_sprite 0, SPR_ATTRIBUTES, #0
-
-	    store_sprite 1, SPR_PATTERN, #3
-	    store_sprite 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite 2, SPR_PATTERN, #2
-	    store_sprite 2, SPR_ATTRIBUTES, #0
-
-	    store_sprite 3, SPR_PATTERN, #2
-	    store_sprite 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-    .elseif .xmatch(direction, DOWN)
-	    store_sprite 0, SPR_PATTERN, #1
-	    store_sprite 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite 1, SPR_PATTERN, #0
-	    store_sprite 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite 2, SPR_PATTERN, #1
-	    store_sprite 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-
-	    store_sprite 3, SPR_PATTERN, #0
-	    store_sprite 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-    .elseif .xmatch(direction, UP)
-	    store_sprite 0, SPR_PATTERN, #0
-	    store_sprite 0, SPR_ATTRIBUTES, #0
-
-	    store_sprite 1, SPR_PATTERN, #1
-	    store_sprite 1, SPR_ATTRIBUTES, #0
-
-	    store_sprite 2, SPR_PATTERN, #0
-	    store_sprite 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite 3, SPR_PATTERN, #1
-	    store_sprite 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-	.else
-		.assert 0, warning, "Invalid direction given"
-    .endif
-.endmac
-
 
 .segment "RODATA"
 default_palette:
