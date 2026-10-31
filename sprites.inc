@@ -30,6 +30,16 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 	.endif
 .endmac
 
+.mac load_sprite_at addr, offset
+	.assert (addr) >= oam && addr < oam + $FF, error, "Specified address not in OAM"
+	load_sprite ((addr)-oam), offset
+.endmac
+
+.mac store_sprite_at addr, offset, value
+	.assert (addr) >= oam && addr < oam + $FF, error, "Specified address not in OAM"
+	store_sprite ((addr)-oam), offset, value
+.endmac
+
 .mac store_sprite index, offset, value ; Assumes Y/X is incremented by 4 every time when substituting index for it
     .ifnblank value
     lda value ; Load value into A if provided
