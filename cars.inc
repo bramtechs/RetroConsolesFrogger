@@ -13,6 +13,7 @@ STATE_CARS_START = 14
 ;           - bit 0: left 0 / right 1
 
 SIZE_OF_CAR = 3
+NUMBER_OF_CARS = 3
 
 .macro init_car     index, pos_x, pos_y, config
     lda #pos_x;
@@ -35,30 +36,37 @@ SIZE_OF_CAR = 3
 ; UPDATING CARS
 ; ========================
 
-; TODO(bram): duplicate code per car because I'm lazy and used a macro
-; write a proper loop over all the cars
-.macro move_car     car_index, speed    
-    lda STATE_CARS_START + (car_index * SIZE_OF_CAR) + 2; config flags
+.proc update_cars
+    ldx #STATE_CARS_START; X is start of next car "struct"
+    ldy #0; car counter
+
+update_car:
+    lda 2, X; config flags
 
     clc
     lsr; shift right so 0th bit pops off into C
 
-    lda STATE_CARS_START + (car_index * SIZE_OF_CAR) + 0; x
+    lda 0, X; x position
     bcs :+
 ; move car left
-    sbc #speed
+    clc
+    sbc #2
     jmp :++
 : ; move car right
-    adc #speed
-    
-: ; apply car move
-    sta STATE_CARS_START + (car_index * SIZE_OF_CAR) + 0; x
-.endmacro
+    clc
+    adc #2
+: ; apply car move in x dir
+    sta 0, X;
 
-.proc update_cars
-    move_car 0, 1
-    move_car 1, 2
-    move_car 2, 1
+    txa
+    clc
+    adc #SIZE_OF_CAR
+    tax
+    iny
+
+    cpy #NUMBER_OF_CARS
+    bcc update_car
+
     rts
 .endproc
 
