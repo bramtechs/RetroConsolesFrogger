@@ -1,6 +1,7 @@
 # Tasks
 ## Unassigned
 - [ ] Collision detection
+- [ ] Main Menu
 - [ ] Respawning
 - [ ] Logs
 - [ ] (optional) Scrolling
