@@ -1,6 +1,6 @@
 .segment "CODE"
 
-OAM_CARS_START = oam + 4
+OAM_CARS_START = oam + 16
 
 ; TODO(bram): actually keep track where we put things on the zeropage
 ; instead of just picking some offset

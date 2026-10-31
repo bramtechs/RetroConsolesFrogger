@@ -37,3 +37,27 @@ froggy_y_pos: 		.res 1 ; y pos of the player
     update_direction_positive PAD_RIGHT, froggy_x_pos, RIGHT ; update the x position
     rts
 .endproc
+
+
+.proc draw_froggy
+    ; 0 = TL, 1 = BL
+    ; 2 = TR, 2 = BR
+
+    lda froggy_x_pos
+    store_sprite 0, SPR_X
+    store_sprite 1, SPR_X
+    clc
+    adc #8
+    store_sprite 2, SPR_X
+    store_sprite 3, SPR_X
+
+    lda froggy_y_pos
+    store_sprite 0, SPR_Y
+    store_sprite 2, SPR_Y
+    clc
+    adc #8
+    store_sprite 1, SPR_Y
+    store_sprite 3, SPR_Y
+
+    rts
+.endproc

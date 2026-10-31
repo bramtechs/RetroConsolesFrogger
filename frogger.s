@@ -200,6 +200,7 @@ wait_vblank2:
 cont_render:
 
 	jsr draw_cars
+	
 
 	; transfer sprite OAM data using DMA
 	ldx #0
@@ -283,16 +284,6 @@ textloop:
 	jmp textloop
  	:
 
- 	; place our frog sprite on the screen
- 	lda #180 ; y coordinate
- 	sta oam ; set Y
- 	lda #120 ; x coordinate
- 	sta oam + 3 ; set X
- 	lda #1
- 	sta oam + 1 ; set pattern
- 	lda #0
- 	sta oam + 2 ; set attributes
- 	
 	; place our car sprites on the screen
 	jsr init_cars
 
@@ -307,6 +298,7 @@ textloop:
 
  	jsr poll_inputs ; read the gamepad
 	jsr update_froggy_position
+	jsr draw_froggy
 
 ; ; this code is from the book
 ; ; now move the bat if left or right pressed
