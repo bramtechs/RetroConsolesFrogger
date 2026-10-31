@@ -93,11 +93,11 @@ update_car:
 
     bcs @draw_facing_right
 @draw_facing_left:
-    jsr draw_car_facing_left
+    jsr _draw_car_facing_left
     jmp @after_drawing
 
 @draw_facing_right:
-    jsr draw_car_facing_right
+    jsr _draw_car_facing_right
 
 @after_drawing:
     txa
@@ -115,7 +115,7 @@ update_car:
     rts
 .endproc
 
-.proc draw_car_facing_left
+.proc _draw_car_facing_left
 ; --- TL -----
     lda 1, X; y-coord
     sta OAM_CARS_START + (SIZE_OF_SPRITE * 0) + 0, Y
@@ -183,7 +183,7 @@ update_car:
     rts
 .endproc
 
-.proc draw_car_facing_right
+.proc _draw_car_facing_right
 ; --- TL -----
     lda 1, X; y-coord
     sta OAM_CARS_START + (SIZE_OF_SPRITE * 0) + 0, Y
