@@ -61,3 +61,13 @@ froggy_y_pos: 		.res 1 ; y pos of the player
 
     rts
 .endproc
+
+.proc init_froggy
+    lda #120 ; x starting pos frog
+    sta froggy_x_pos
+    lda #208 ; y starting pos frog
+    sta froggy_y_pos
+    froggy_look UP ; let the frog face up at the start
+    jsr draw_froggy
+    rts
+.endproc

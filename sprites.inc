@@ -43,7 +43,7 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 	.endif
 .endmac
 
-
+; TODO: maybe this macro should be moved to froggy.inc
 .mac froggy_look direction
     ; 0 = TOP_LEFT, 2 = TOP_RIGHT
     ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
