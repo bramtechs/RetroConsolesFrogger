@@ -204,8 +204,6 @@ wait_vblank2:
 		stx nmi_ready
 		jmp ppu_update_end
 cont_render:
-
-	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
 	lda #>oam
@@ -288,16 +286,15 @@ textloop:
  	:
 
  	; place our bat sprite on the screen
- 	lda #180
- 	sta oam ; set Y
- 	lda #120
- 	sta oam + 3 ; set X
- 	lda #1
- 	sta oam + 1 ; set pattern
- 	lda #0
- 	sta oam + 2 ; set attributes
+ 	;lda #180
+ 	;sta oam ; set Y
+ 	;lda #120
+ 	;sta oam + 3 ; set X
+ 	;lda #1
+ 	;sta oam + 1 ; set pattern
+ 	;lda #0
+ 	;sta oam + 2 ; set attributes
  	
- 	; get the screen to render
  	jsr ppu_update
 
  mainloop:
@@ -312,23 +309,23 @@ textloop:
  	and #PAD_L
  	beq NOT_GAMEPAD_LEFT
  		; gamepad has been pressed left
- 		lda oam + 3 ; get current X
+		load_sprite 0, SPR_X ; Get X
  		cmp #0
  		beq NOT_GAMEPAD_LEFT
  		sec
  		sbc #1
- 		sta oam + 3 ; change X to the left
+		store_sprite 0, SPR_X ; Store new position
  NOT_GAMEPAD_LEFT:
  	lda gamepad
  	and #PAD_R
  	beq NOT_GAMEPAD_RIGHT
  		; gamepad has been pressed right
- 		lda oam + 3 ; get current X
+ 		load_sprite 0, SPR_X ; Get X
  		cmp #248
  		beq NOT_GAMEPAD_RIGHT
  		clc
  		adc #1
- 		sta oam + 3 ; change X to the left
+ 		store_sprite 0, SPR_X
  NOT_GAMEPAD_RIGHT:
 
  	; ensure our changes are rendered
