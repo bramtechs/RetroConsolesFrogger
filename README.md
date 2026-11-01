@@ -1,13 +1,14 @@
 # Tasks
 ## Unassigned
-- [ ] Collision detection
 - [ ] Main Menu
 - [ ] Respawning
 - [ ] Logs
 - [ ] (optional) Scrolling
 
 ## Jens
-- [ ] Player input
+- [ ] Controller input
+- [ ] Smooth player movement (maybe with input buffering)
+
 
 ## Oleg
 - [ ] Road background tiles
@@ -18,10 +19,4 @@
 
 ## Bram
 - [ ] Cars
-
-
-# OAM Layout - 64 Total Sprites
-
-Frog - 4 sprites [0 - 3]
-
-Cars - 16 sprites (4 cars * 4 sprites) can be more later [4 - 19]
+- [ ] Collision detection
