@@ -305,37 +305,11 @@ textloop:
  	cmp #0
  	bne mainloop
 
- 	jsr poll_inputs ; read the gamepad
-	jsr update_froggy
-	jsr draw_froggy
+ 	jsr poll_inputs ; read the gamepad buttons
+	jsr update_froggy ; update position and direction
+	jsr draw_froggy ; update OAM sprites of froggy
 
-; ; this code is from the book
-; ; now move the bat if left or right pressed
-;  	lda gamepad
-;  	and #PAD_L
-;  	beq NOT_GAMEPAD_LEFT
-;  		; gamepad has been pressed left
-;  		lda oam + 3 ; get current X
-;  		cmp #0
-;  		beq NOT_GAMEPAD_LEFT
-;  		sec
-;  		sbc #1
-;  		sta oam + 3 ; change X to the left
-;  NOT_GAMEPAD_LEFT:
-;  	lda gamepad
-;  	and #PAD_R
-;  	beq NOT_GAMEPAD_RIGHT
-;  		; gamepad has been pressed right
-;  		lda oam + 3 ; get current X
-;  		cmp #248
-;  		beq NOT_GAMEPAD_RIGHT
-;  		clc
-;  		adc #1
-;  		sta oam + 3 ; change X to the left
-;  NOT_GAMEPAD_RIGHT:
-
-	; move cars around
-	jsr update_cars
+	jsr update_cars ; move cars around
 
  	; ensure our changes are rendered
  	lda #1
