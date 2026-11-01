@@ -22,55 +22,21 @@ froggy_moved_this_jump: .res 1 ; the amount of pixels the frog moved since the s
 
 froggy_state:           .res 1 ; bit 0   : is moving
                                ; bit 1-4 : direction moving 
+                               ; bit 5-7 : unused for now
 
 .segment "OAM"
 oam_frog: .res (4 * 4)
 
 .segment "CODE"
 
-.macro froggy_look direction
+.proc froggy_look
     ; 0 = TOP_LEFT, 2 = TOP_RIGHT
     ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
 
-    .if .xmatch(direction, FROGGY_DIRECTION_LEFT)
-        ; TODO
-	    store_sprite_at oam_frog + 0, SPR_PATTERN, #2
-	    store_sprite_at oam_frog +0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 1, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-
-	    store_sprite_at oam_frog + 2, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 3, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-    .elseif .xmatch(direction, FROGGY_DIRECTION_RIGHT)
-	    store_sprite_at oam_frog + 0, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 1, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite_at oam_frog + 2, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 3, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-    .elseif .xmatch(direction, FROGGY_DIRECTION_DOWN)
-	    store_sprite_at oam_frog + 0, SPR_PATTERN, #1
-	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite_at oam_frog + 1, SPR_PATTERN, #0
-	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite_at oam_frog + 2, SPR_PATTERN, #1
-	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-
-	    store_sprite_at oam_frog + 3, SPR_PATTERN, #0
-	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-    .elseif .xmatch(direction, FROGGY_DIRECTION_UP)
-	    store_sprite_at oam_frog + 0, SPR_PATTERN, #0
+    lda froggy_state
+    and #FROGGY_DIRECTION_UP
+    beq :+
+        store_sprite_at oam_frog + 0, SPR_PATTERN, #0
 	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
 
 	    store_sprite_at oam_frog + 1, SPR_PATTERN, #1
@@ -81,10 +47,60 @@ oam_frog: .res (4 * 4)
 
 	    store_sprite_at oam_frog + 3, SPR_PATTERN, #1
 	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-	.else
-		.assert 0, warning, "Invalid direction given"
-    .endif
-.endmacro
+        rts
+    :
+
+    lda froggy_state
+    and #FROGGY_DIRECTION_DOWN
+    beq :+
+        store_sprite_at oam_frog + 0, SPR_PATTERN, #1
+        store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+
+        store_sprite_at oam_frog + 1, SPR_PATTERN, #0
+        store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+
+        store_sprite_at oam_frog + 2, SPR_PATTERN, #1
+        store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
+
+        store_sprite_at oam_frog + 3, SPR_PATTERN, #0
+        store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
+        rts
+    :
+
+    lda froggy_state
+    and #FROGGY_DIRECTION_LEFT
+    beq :+
+        store_sprite_at oam_frog + 0, SPR_PATTERN, #2
+	    store_sprite_at oam_frog +0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+
+	    store_sprite_at oam_frog + 1, SPR_PATTERN, #2
+	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
+
+	    store_sprite_at oam_frog + 2, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+
+	    store_sprite_at oam_frog + 3, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
+        rts
+    :
+
+    lda froggy_state
+    and #FROGGY_DIRECTION_RIGHT
+    beq :+
+        store_sprite_at oam_frog + 0, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
+
+	    store_sprite_at oam_frog + 1, SPR_PATTERN, #3
+	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+
+	    store_sprite_at oam_frog + 2, SPR_PATTERN, #2
+	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #0
+
+	    store_sprite_at oam_frog + 3, SPR_PATTERN, #2
+	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+        rts
+    :
+.endproc
 
 .macro handle_button_input      button, position_axis_var, amount, direction
     lda buttons_pressed ; get the buttons pressed THIS frame
@@ -104,8 +120,6 @@ oam_frog: .res (4 * 4)
 
         lda #0
         sta froggy_moved_this_jump ; reset distance of last jump
-
-        froggy_look direction ; update the direction of the sprites
     :
 .endmacro
 
@@ -115,13 +129,13 @@ oam_frog: .res (4 * 4)
     lda #208 ; y starting pos frog
     sta froggy_y_pos
 
-    froggy_look FROGGY_DIRECTION_UP ; let the frog face up at the start
-    jsr draw_froggy ; apply our changes by writing to the oam
     
     ; set the starting direction of the frog 
-    lda FROGGY_DIRECTION_UP
+    lda #FROGGY_DIRECTION_UP
     sta froggy_state
-
+    
+    
+    jsr draw_froggy ; apply our changes by writing to the oam
     rts
 .endproc
 
@@ -141,9 +155,10 @@ oam_frog: .res (4 * 4)
     handle_button_input PAD_DOWN,  froggy_y_pos,  16, FROGGY_DIRECTION_DOWN
     handle_button_input PAD_LEFT,  froggy_x_pos, -16, FROGGY_DIRECTION_LEFT
     handle_button_input PAD_RIGHT, froggy_x_pos,  16, FROGGY_DIRECTION_RIGHT
+    rts
 .endproc
 
-.proc update_position ; TODO: clean this up to much repeating code
+.proc update_position ; TODO: clean this up too much repeating code
     lda froggy_state ; get the frog state
     and #FROGGY_IS_MOVING
     beq skip_movement_update ; froggy is not moving
@@ -232,22 +247,24 @@ oam_frog: .res (4 * 4)
 .endproc
 
 .proc draw_froggy
+    jsr froggy_look ; let the sprites face in the correct diretion based on froggy_state flags
+
     ; 0 = TOP_LEFT, 2 = TOP_RIGHT
     ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
-
-    lda froggy_x_pos
-    store_sprite_at oam_frog +0, SPR_X
-    store_sprite_at oam_frog +1, SPR_X
+    ; store the the position values to the OAM
+    lda froggy_x_pos ; first the two left most sprites
+    store_sprite_at oam_frog + 0, SPR_X  
+    store_sprite_at oam_frog + 1, SPR_X 
     clc
-    adc #8
-    store_sprite_at oam_frog +2, SPR_X
-    store_sprite_at oam_frog +3, SPR_X
+    adc #8 ; then the right most sprites which are 8 pixels to the right
+    store_sprite_at oam_frog + 2, SPR_X
+    store_sprite_at oam_frog + 3, SPR_X
 
-    lda froggy_y_pos
+    lda froggy_y_pos ; first the top most sprites
     store_sprite_at oam_frog + 0, SPR_Y
     store_sprite_at oam_frog + 2, SPR_Y
     clc
-    adc #8
+    adc #8 ; then the bottom most sprites which are 8 pixels to the bottom
     store_sprite_at oam_frog + 1, SPR_Y
     store_sprite_at oam_frog + 3, SPR_Y
 
