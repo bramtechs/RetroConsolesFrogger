@@ -294,7 +294,7 @@ textloop:
 
 	; place our car sprites on the screen
 	jsr init_cars
-	jsr init_froggy
+	jsr init_froggy ; initialize the frog position and direction
 
  	; get the screen to render
  	jsr ppu_update

@@ -36,13 +36,10 @@ oam_frog: .res (4 * 4)
     lda #208 ; y starting pos frog
     sta froggy_y_pos
 
-    
     ; set the starting direction of the frog 
     lda #FROGGY_DIRECTION_UP
     sta froggy_state
     
-    
-    jsr draw_froggy ; apply our changes by writing to the oam
     rts
 .endproc
 
