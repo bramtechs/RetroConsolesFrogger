@@ -6,7 +6,7 @@
 - [ ] (optional) Scrolling
 
 ## Jens
-- [ ] Controller input
+- [x] Controller input
 - [ ] Smooth player movement (maybe with input buffering)
 
 
