@@ -224,6 +224,13 @@ loop:
 	cpx #32
 	bcc loop
 
+	; reset PPU scroll and nametable at end of NMI
+	lda #%10001000
+	sta PPU_CONTROL
+	lda #0
+	sta PPU_VRAM_ADDRESS1
+	sta PPU_VRAM_ADDRESS1
+
 	; enable rendering
 	lda #%00011110
 	sta PPU_MASK
