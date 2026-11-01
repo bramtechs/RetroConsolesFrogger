@@ -299,7 +299,7 @@ textloop:
  	bne mainloop
 
  	jsr poll_inputs ; read the gamepad
-	jsr update_froggy_position
+	jsr update_froggy
 	jsr draw_froggy
 
 ; ; this code is from the book
