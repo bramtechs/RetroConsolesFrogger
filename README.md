@@ -1,6 +1,5 @@
 # Tasks
 ## Unassigned
-- [ ] Collision detection
 - [ ] Main Menu
 - [ ] Respawning
 - [ ] Logs
@@ -20,3 +19,4 @@
 
 ## Bram
 - [ ] Cars
+- [ ] Collision detection
