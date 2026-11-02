@@ -57,7 +57,7 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 .segment "RODATA"
 default_palette:
 ; Backgrounds
-.byte $0F,$28,$0E,$2D ; 0 (road tiles)
+.byte $0F,$2D,$27,$3D ; 0 (road tiles)
 .byte $0F,$09,$19,$29 ; 
 .byte $0F,$01,$11,$21 ; 
 .byte $0F,$00,$10,$30 ; 

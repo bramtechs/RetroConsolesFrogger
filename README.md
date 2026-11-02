@@ -11,7 +11,7 @@
 
 
 ## Oleg
-- [ ] Road background tiles
+- [x] Road background tiles
 - [ ] (Sound)
 
 ## Julian

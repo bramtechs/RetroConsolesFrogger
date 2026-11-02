@@ -13,6 +13,7 @@ oam: .res 0	; sprite OAM data
 .include "input.inc" 
 .include "froggy.inc"
 .include "cars.inc"
+.include "background.inc"
 
 ;*****************************************************************
 ; Define NES control register values
@@ -274,6 +275,7 @@ paletteloop:
 
  	; clear 1st name table
  	jsr clear_nametable
+	jsr init_background
 
  	; draw some text on the screen
  	lda PPU_STATUS ; reset address latch
