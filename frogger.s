@@ -168,6 +168,16 @@ wait_vblank2:
 	bit PPU_STATUS
 	bpl wait_vblank2
 	
+	; start FamiStudio sound engine
+	lda #0 ; 1 = NTSC, 0 = PAL
+	ldx #<music_data_untitled ; label from blank-music.s
+	ldy #>music_data_untitled
+	jsr famistudio_init
+ 
+	ldx #<sounds ; sound effect table from jump-sfx.s
+	ldy #>sounds
+	jsr famistudio_sfx_init
+
 	; NES is initialized and ready to begin
 	; - enable the NMI for graphical updates and jump to our main program
 	lda #%10001000
@@ -240,6 +250,8 @@ loop:
 	stx nmi_ready
 ppu_update_end:
 
+	jsr famistudio_update ; sound engine ticks once per frame
+
 	; restore registers and return
 	pla
 	tay
@@ -309,6 +321,15 @@ textloop:
 
  	jsr poll_inputs ; read the gamepad buttons
 	jsr update_froggy ; update position and direction
+
+	; play the jump sound when a button was snewly pressed this frame
+	lda buttons_pressed
+	beq skip_jump_sound
+	lda #0 ; sound effect 0 = jump
+	ldx #FAMISTUDIO_SFX_CH0 ; first sound effect channel
+	jsr famistudio_sfx_play
+skip_jump_sound:
+
 	jsr draw_froggy ; update OAM sprites of froggy
 
 	jsr update_cars ; move cars around
@@ -350,3 +371,33 @@ textloop:
 
 welcome_txt:
 .byte 'F','R','O','G', 'G', 'Y', ' ', 'T','H','E', " ", "F", "R", "O", "G", 0
+
+
+;*****************************************************************
+; FamiStudio sound engine + data
+;*****************************************************************
+.segment "CODE"
+
+; --- engine settings ---
+FAMISTUDIO_CFG_EXTERNAL = 1
+FAMISTUDIO_CFG_DPCM_SUPPORT = 0
+FAMISTUDIO_CFG_SFX_SUPPORT = 1
+FAMISTUDIO_CFG_SFX_STREAMS = 1
+FAMISTUDIO_CFG_EQUALIZER = 1
+FAMISTUDIO_USE_VOLUME_TRACK = 1
+FAMISTUDIO_USE_PITCH_TRACK = 1
+FAMISTUDIO_USE_SLIDE_NOTES = 1
+FAMISTUDIO_USE_VIBRATO = 1
+FAMISTUDIO_USE_ARPEGGIO = 1
+FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
+FAMISTUDIO_USE_RELEASE_NOTES = 1
+
+; --- tell the engine which segments to use ---
+.define FAMISTUDIO_CA65_ZP_SEGMENT ZEROPAGE
+.define FAMISTUDIO_CA65_RAM_SEGMENT BSS
+.define FAMISTUDIO_CA65_CODE_SEGMENT CODE
+
+; --- include engine and data (order matters) ---
+.include "famistudio_ca65.s"
+.include "blank-music.s"
+.include "jump-sfx.s"
