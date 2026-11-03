@@ -15,6 +15,7 @@ oam: .res 0	; sprite OAM data
 .include "froggy.inc"
 .include "cars.inc"
 .include "background.inc"
+.include "sound.inc"
 
 ;*****************************************************************
 ; Define NES control register values
@@ -169,6 +170,9 @@ wait_vblank2:
 	bit PPU_STATUS
 	bpl wait_vblank2
 	
+	; start the FamiStudio sound engine
+	jsr sound_init
+
 	; NES is initialized and ready to begin
 	; - enable the NMI for graphical updates and jump to our main program
 	lda #%10001000
@@ -237,6 +241,8 @@ loop:
 	ldx #0
 	stx nmi_ready
 ppu_update_end:
+
+	jsr sound_update
 
 	; restore registers and return
 	pla
@@ -307,6 +313,13 @@ textloop:
 
  	jsr poll_inputs ; read the gamepad buttons
 	jsr update_froggy ; update position and direction
+
+	; play the jump sound when a button was newly pressed this frame (move this Jens)
+	lda buttons_pressed
+	beq skip_jump_sound
+	jsr play_jump_sfx
+skip_jump_sound:
+
 	jsr draw_froggy ; update OAM sprites of froggy
 
 	jsr update_cars ; move cars around
