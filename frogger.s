@@ -170,8 +170,8 @@ wait_vblank2:
 	
 	; start FamiStudio sound engine
 	lda #0 ; 1 = NTSC, 0 = PAL
-	ldx #<music_data_untitled ; label from blank-music.s
-	ldy #>music_data_untitled
+	ldx #0
+	ldy #0
 	jsr famistudio_init
  
 	ldx #<sounds ; sound effect table from jump-sfx.s
@@ -399,5 +399,4 @@ FAMISTUDIO_USE_RELEASE_NOTES = 1
 
 ; --- include engine and data (order matters) ---
 .include "famistudio_ca65.s"
-.include "blank-music.s"
 .include "jump-sfx.s"
