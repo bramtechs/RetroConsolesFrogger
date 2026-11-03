@@ -11,6 +11,7 @@ FROGGY_DIRECTION_UP    = %00000010
 FROGGY_DIRECTION_DOWN  = %00000100 
 FROGGY_DIRECTION_LEFT  = %00001000 
 FROGGY_DIRECTION_RIGHT = %00010000 
+
 ; used to turn all directions off 
 FROGGY_DIRECTION_ALL = FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN | FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT
 
@@ -18,6 +19,8 @@ FROGGY_DIRECTION_ALL = FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN | FROGGY_DIRE
 froggy_x_pos:           .res 1 ; x pos of froggy
 froggy_y_pos: 	        .res 1 ; y pos of froggy
 froggy_moved_this_jump: .res 1 ; the amount of pixels the frog moved since the start of the jump
+froggy_buffered_input:  .res 1 ; stores the direction of an input while the frog is still moving, 0 means no input was buffered
+froggy_input:           .res 1 ; the inputs that the frog uses to decide where to go
 froggy_state:           .res 1 ; bit 0   : is moving
                                ; bit 1-4 : direction moving 
                                ; bit 5-7 : unused for now
@@ -46,9 +49,35 @@ oam_frog: .res (4 * 4)
 .proc update_froggy
     lda froggy_state
     and #FROGGY_IS_MOVING
-    bne :+                  ; already moving, ignore buttons
+    bne froggy_moving   ; already moving, ignore buttons
+
+        ; not moving first check if there was a buffered input 
+        lda froggy_buffered_input
+        cmp #0
+        beq :+; buffered input = 0, no buffered input
+            sta froggy_input
+            lda #0
+            sta froggy_buffered_input ; reset the buffered input
+            jmp froggy_input_done
+        :
+        ; if there is no buffered input check if there is one pressed this frame
+        lda buttons_pressed
+        and #DPAD_MASK ; we only care about direction inputs for froggy
+        sta froggy_input
+
+        froggy_input_done:
+       
+        
         jsr check_buttons_inputs
-    :
+        jmp done_with_buttons ; skip checking for buffered inputs since this frame the frog was not moving
+
+    froggy_moving:
+        lda buttons_pressed ;  get the buttons pressed this frame
+        and #DPAD_MASK ; only keep the DPAD button inputs
+        beq done_with_buttons ; if inputs are 0 skip overwriting an old input buffer
+        sta froggy_buffered_input ; save the inputs to the buffer
+
+    done_with_buttons:
     jsr update_position
     rts
 .endproc
@@ -60,15 +89,9 @@ oam_frog: .res (4 * 4)
 .endproc
 
 .macro handle_button_input      button, position_axis_var, amount, direction
-    lda buttons_pressed ; get the buttons pressed THIS frame
+    lda froggy_input ; get the latest input based on buffered input and if there was none the buttons pressed this frame
     and #button; check if button bit is turned on
     beq :+ ; skip  movement change if buttons is not pressed 
-
-        ;lda position_axis_var ; get the previous pos
-        ;clc
-        ;adc #<amount ; move by 16 pixels since the player is a 2x2 sprite
-        ;sta position_axis_var ; save the new position
-
         lda froggy_state
         ora #FROGGY_IS_MOVING ; toggle the is moving bit on
         and #<~FROGGY_DIRECTION_ALL ; turn previous direction bits off (<~ means flipping all bits at assembly time)
@@ -89,7 +112,7 @@ oam_frog: .res (4 * 4)
     rts
 .endproc
 
-.proc update_position ; TODO: clean this up too much repeating code
+.proc update_position
     lda froggy_state ; get the frog state
     and #FROGGY_IS_MOVING
     beq skip_movement_update ; froggy is not moving
