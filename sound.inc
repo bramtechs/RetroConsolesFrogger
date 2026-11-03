@@ -1,0 +1,78 @@
+.segment "CODE"
+
+; --- engine settings ---
+FAMISTUDIO_CFG_EXTERNAL       = 1
+FAMISTUDIO_CFG_DPCM_SUPPORT   = 0
+FAMISTUDIO_CFG_SFX_SUPPORT    = 1
+FAMISTUDIO_CFG_SFX_STREAMS    = 1 ; amount of sfx that can play at once
+FAMISTUDIO_CFG_EQUALIZER      = 1
+FAMISTUDIO_USE_VOLUME_TRACK   = 1
+FAMISTUDIO_USE_PITCH_TRACK    = 1
+FAMISTUDIO_USE_SLIDE_NOTES    = 1
+FAMISTUDIO_USE_VIBRATO        = 1
+FAMISTUDIO_USE_ARPEGGIO       = 1
+FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
+FAMISTUDIO_USE_RELEASE_NOTES  = 1
+
+; --- tell the engine which of our segments to use ---
+.define FAMISTUDIO_CA65_ZP_SEGMENT   ZEROPAGE
+.define FAMISTUDIO_CA65_RAM_SEGMENT  BSS
+.define FAMISTUDIO_CA65_CODE_SEGMENT CODE
+
+; --- include engine, then sfx (order is important) ---
+.include "famistudio_ca65.s"
+.include "jump-sfx.s"
+
+; --- sound effect numbers (position in the FamiStudio SFX export) ---
+SFX_JUMP = 0
+
+;*****************************************************************
+; sound_init - start the engine
+; Call once from reset, before the NMI is enabled
+;*****************************************************************
+.segment "CODE"
+.proc sound_init
+	lda #0 ; 1 = NTSC, 0 = PAL
+	ldx #0 ; no music data
+	ldy #0
+	jsr famistudio_init
+
+	ldx #<sounds ; sound effect table from jump-sfx.s
+	ldy #>sounds
+	jsr famistudio_sfx_init
+	rts
+.endproc
+
+;*****************************************************************
+; sound_update - advance the engine by one frame
+; Call once per frame from the NMI
+;*****************************************************************
+.segment "CODE"
+.proc sound_update
+	jsr famistudio_update
+	rts
+.endproc
+
+;*****************************************************************
+; play_jump_sfx - play the jump sound
+; A is changed, X and Y are saved and restored
+;*****************************************************************
+.segment "CODE"
+.proc play_jump_sfx
+	tya
+	pha
+	txa
+	pha
+
+	lda #SFX_JUMP
+	ldx #FAMISTUDIO_SFX_CH0
+	jsr famistudio_sfx_play
+
+	pla
+	tax
+	pla
+	tay
+	rts
+.endproc
+
+.segment "CODE"
