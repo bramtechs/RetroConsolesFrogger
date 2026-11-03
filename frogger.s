@@ -11,11 +11,11 @@ oam: .res 0	; sprite OAM data
 
 .include "collisions.inc"
 .include "sprites.inc"
+.include "sound.inc"
 .include "input.inc" 
 .include "froggy.inc"
 .include "cars.inc"
 .include "background.inc"
-.include "sound.inc"
 
 ;*****************************************************************
 ; Define NES control register values
@@ -314,10 +314,6 @@ textloop:
  	jsr poll_inputs ; read the gamepad buttons
 	jsr update_froggy ; update position and direction
 
-	; play the jump sound when a button was newly pressed this frame (move this Jens)
-	lda buttons_pressed
-	beq skip_jump_sound
-	jsr play_jump_sfx
 skip_jump_sound:
 
 	jsr draw_froggy ; update OAM sprites of froggy

@@ -100,6 +100,8 @@ oam_frog: .res (4 * 4)
 
         lda #0
         sta froggy_moved_this_jump ; reset distance of last jump
+
+    	jsr play_jump_sfx
     :
 .endmacro
 
