@@ -202,9 +202,6 @@ wait_vblank2:
 		jmp ppu_update_end
 cont_render:
 
-	jsr draw_cars
-	
-
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -313,6 +310,7 @@ textloop:
 	jsr draw_froggy ; update OAM sprites of froggy
 
 	jsr update_cars ; move cars around
+	jsr draw_cars
 
  	; ensure our changes are rendered
  	lda #1
