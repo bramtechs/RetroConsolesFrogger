@@ -30,9 +30,9 @@ oam_cars: .res NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE
 
 .proc init_cars
     init_car 0,     60,  16, 1, %00000001
-    init_car 1,     100, 32, 2, %00000000
+    init_car 1,     100, 32, 1, %00000000
     init_car 2,     20,  64, 1, %00000001
-    init_car 3,     5,   80, 4, %00000001
+    init_car 3,     5,   80, 1, %00000001
 
     rts
 .endproc
@@ -41,11 +41,31 @@ oam_cars: .res NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE
 ; UPDATING CARS
 ; ========================
 
+FROG_PADDING = 2
+
 .proc update_cars
+    ; prepare AABB for later usage
+    lda froggy_x_pos
+    clc
+    adc #FROG_PADDING
+    sta square_x
+
+    lda froggy_y_pos
+    clc
+    adc #FROG_PADDING
+    sta square_y
+
+    lda #(16 - FROG_PADDING * 2)
+    sta square_size
+    ; ----------------------------
+
     ldx #cars_state; X is start of next car "struct"
     ldy #0; car counter
 
 update_car:
+; ===================
+; car movement
+; ===================
     lda 3, X; config flags
 
     clc
@@ -54,7 +74,7 @@ update_car:
     lda 0, X; x position
     bcs @move_right
 @move_left:
-    clc
+    sec; not clc or will move twice as fast!
     sbc 2, X
     jmp @apply_move
 
@@ -65,6 +85,24 @@ update_car:
 @apply_move:
     sta 0, X;
 
+; ===================
+; car collisions
+; ===================
+    
+    ; check for fatal accidents
+    sta square2_x
+    lda 1, X
+    sta square2_y
+    jsr aabb
+
+    bcc @skip_killing_froggy
+    jsr kill_froggy
+    jmp @skip
+@skip_killing_froggy:
+
+; ===================
+; done with this car
+
     txa
     clc
     adc #SIZE_OF_CAR
@@ -74,6 +112,7 @@ update_car:
     cpy #NUMBER_OF_CARS
     bcc update_car
 
+@skip:
     rts
 .endproc
 

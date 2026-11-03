@@ -9,6 +9,7 @@
 oam: .res 0	; sprite OAM data
 ; check included files
 
+.include "collisions.inc"
 .include "sprites.inc"
 .include "input.inc" 
 .include "froggy.inc"

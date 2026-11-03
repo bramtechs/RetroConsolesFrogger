@@ -53,6 +53,12 @@ oam_frog: .res (4 * 4)
     rts
 .endproc
 
+.proc kill_froggy
+    jsr init_froggy
+    ; TODO do more stuff here
+    rts
+.endproc
+
 .macro handle_button_input      button, position_axis_var, amount, direction
     lda buttons_pressed ; get the buttons pressed THIS frame
     and #button; check if button bit is turned on
