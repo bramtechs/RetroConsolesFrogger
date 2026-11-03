@@ -7,7 +7,8 @@
 
 ## Jens
 - [x] Controller input
-- [ ] Smooth player movement (maybe with input buffering)
+- [x] Smooth player movement (maybe with input buffering)
+- [ ] Map boundaries for froggy (not being able to jump outside the screen)
 
 
 ## Oleg
