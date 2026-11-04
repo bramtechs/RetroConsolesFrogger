@@ -78,11 +78,6 @@ INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
 nmi_ready:			.res 1 ; set to 1 to push a PPU frame update, 
 					  	   ;        2 to turn rendering off next NMI
 
-buttons_held:		.res 1 ; stores the current gamepad values
-buttons_held_prev:	.res 1 ; stores the previous frame gamepad values
-buttons_pressed:	.res 1 ; stores if the buttons was pressed THIS frame
-
-
 ;*****************************************************************
 ; Remainder of normal RAM area
 ;*****************************************************************
@@ -298,6 +293,10 @@ textloop:
 	jmp textloop
  	:
 
+	; TODO temp always to player mode
+	lda #2
+	sta players_amount 
+	
 	; place our car sprites on the screen
 	jsr init_cars
 	jsr init_froggy ; initialize the frog position and direction
@@ -312,7 +311,7 @@ textloop:
  	bne mainloop
 
  	jsr poll_inputs ; read the gamepad buttons
-	jsr update_froggy ; update position and direction
+	jsr update_all_froggies; update position and direction of all frogs
 
 skip_jump_sound:
 
