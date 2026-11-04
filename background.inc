@@ -1,5 +1,6 @@
 .segment "CODE"
 
+; Tile ID's
 TILE_ZERO = $00
 TILE_ROAD_NEUTRAL = $01
 TILE_ROAD_TOP = $02
@@ -7,6 +8,11 @@ TILE_ROAD_BOTTOM = $03
 TILE_PAVEMENT_TOP = $04
 TILE_PAVEMENT_BOTTOM = $05
 
+; Constants for loop
+COL_AMOUNT = 32
+ROW_AMOUNT = 30
+
+; Copy pastes the nametable pillar from left to right
 .proc init_background
     lda PPU_STATUS
     lda #$20
@@ -17,17 +23,18 @@ TILE_PAVEMENT_BOTTOM = $05
     ldy #0
 rowloop:
 	lda background_rows, y
-	ldx #32
+	ldx #COL_AMOUNT
 colloop:
 	sta PPU_VRAM_IO
 	dex
 	bne colloop
 	iny
-	cpy #30
+	cpy #ROW_AMOUNT
 	bne rowloop
 	rts
 .endproc
 
+; My beautiful nametable pillar
 background_rows:
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
