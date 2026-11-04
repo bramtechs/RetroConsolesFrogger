@@ -2,13 +2,15 @@
 ## Unassigned
 - [ ] Main Menu
 - [ ] Respawning
+- [ ] Death animation
 - [ ] Logs
 - [ ] (optional) Scrolling
 
 ## Jens
 - [x] Controller input
-- [x] Smooth player movement (maybe with input buffering)
-- [ ] Map boundaries for froggy (not being able to jump outside the screen)
+- [x] Smooth player movement with input buffering
+- [x] Map boundaries for froggy (not being able to jump outside the screen)
+- [ ] Player death animation
 
 
 ## Oleg
