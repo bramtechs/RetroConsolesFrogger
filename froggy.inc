@@ -2,6 +2,11 @@
 FROGGY_SPEED = 2 ; speed of the frog in pixels per frame 
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels the frog moves in a single jump (must be divisible by FROGGY_SPEED)
 
+; max and min postion that the frog can jump to on the screen (nes screen resolution is 256 x 240)
+FROGGEY_MAX_Y_POS = 240 - 16
+FROGGEY_MIN_Y_POS = 0
+FROGGEY_MAX_X_POS = 256 - 16
+FROGGEY_MIN_X_POS = 0
 
 ; --- FROGGY STATE FLAGS ---
 FROGGY_IS_MOVING     = %00000001 ; the is moving status bit
@@ -54,7 +59,7 @@ oam_frog: .res (4 * 4)
         ; not moving first check if there was a buffered input 
         lda froggy_buffered_input
         cmp #0
-        beq :+; buffered input = 0, no buffered input
+        beq :+ ; buffered input = 0, no buffered input
             sta froggy_input
             lda #0
             sta froggy_buffered_input ; reset the buffered input
@@ -72,9 +77,9 @@ oam_frog: .res (4 * 4)
         jmp done_with_buttons ; skip checking for buffered inputs since this frame the frog was not moving
 
     froggy_moving:
-        lda buttons_pressed ;  get the buttons pressed this frame
-        and #DPAD_MASK ; only keep the DPAD button inputs
-        beq done_with_buttons ; if inputs are 0 skip overwriting an old input buffer
+    lda buttons_pressed ;  get the buttons pressed this frame
+    and #DPAD_MASK ; only keep the DPAD button inputs
+    beq done_with_buttons ; if inputs are 0 skip overwriting an old input buffer
         sta froggy_buffered_input ; save the inputs to the buffer
 
     done_with_buttons:
@@ -88,29 +93,32 @@ oam_frog: .res (4 * 4)
     rts
 .endproc
 
-.macro handle_button_input      button, position_axis_var, amount, direction
+.macro handle_button_input      button, position_axis_var, edge, direction
     lda froggy_input ; get the latest input based on buffered input and if there was none the buttons pressed this frame
     and #button; check if button bit is turned on
     beq :+ ; skip  movement change if buttons is not pressed 
-        lda froggy_state
-        ora #FROGGY_IS_MOVING ; toggle the is moving bit on
-        and #<~FROGGY_DIRECTION_ALL ; turn previous direction bits off (<~ means flipping all bits at assembly time)
-        ora #direction ; toggle the corresponding direction bit on
-        sta froggy_state
+        lda position_axis_var
+        cmp #edge ; check if froggy is on the edge that he is moving towards
+        beq :+ ; if he is on the edge he cant move in that direction anymore, thus skip jump
+            lda froggy_state
+            ora #FROGGY_IS_MOVING ; toggle the is moving bit on
+            and #<~FROGGY_DIRECTION_ALL ; turn previous direction bits off (<~ means flipping all bits at assembly time)
+            ora #direction ; toggle the corresponding direction bit on
+            sta froggy_state
 
-        lda #0
-        sta froggy_moved_this_jump ; reset distance of last jump
+            lda #0
+            sta froggy_moved_this_jump ; reset distance of last jump
 
-    	jsr play_jump_sfx
+            jsr play_jump_sfx
     :
 .endmacro
 
 .proc check_buttons_inputs
     ; check for button inputs and modify the froggy state if one was pressed
-    handle_button_input PAD_UP,    froggy_y_pos, -16, FROGGY_DIRECTION_UP
-    handle_button_input PAD_DOWN,  froggy_y_pos,  16, FROGGY_DIRECTION_DOWN
-    handle_button_input PAD_LEFT,  froggy_x_pos, -16, FROGGY_DIRECTION_LEFT
-    handle_button_input PAD_RIGHT, froggy_x_pos,  16, FROGGY_DIRECTION_RIGHT
+    handle_button_input PAD_UP,    froggy_y_pos, FROGGEY_MIN_Y_POS, FROGGY_DIRECTION_UP
+    handle_button_input PAD_DOWN,  froggy_y_pos, FROGGEY_MAX_Y_POS, FROGGY_DIRECTION_DOWN
+    handle_button_input PAD_LEFT,  froggy_x_pos, FROGGEY_MIN_X_POS, FROGGY_DIRECTION_LEFT
+    handle_button_input PAD_RIGHT, froggy_x_pos, FROGGEY_MAX_X_POS, FROGGY_DIRECTION_RIGHT
     rts
 .endproc
 
