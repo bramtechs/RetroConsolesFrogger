@@ -41,24 +41,7 @@ oam_cars: .res NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE
 ; UPDATING CARS
 ; ========================
 
-FROG_PADDING = 2
-
 .proc update_cars
-    ; prepare AABB for later usage
-    lda froggy_x_pos
-    clc
-    adc #FROG_PADDING
-    sta square_x
-
-    lda froggy_y_pos
-    clc
-    adc #FROG_PADDING
-    sta square_y
-
-    lda #(16 - FROG_PADDING * 2)
-    sta square_size
-    ; ----------------------------
-
     ldx #cars_state; X is start of next car "struct"
     ldy #0; car counter
 
@@ -89,25 +72,28 @@ update_car:
 ; car collisions
 ; ===================
     
-    ; check for fatal accidents
-    sta square2_x
-    lda 1, X
-    sta square2_y
-    jsr aabb
-
-    bcc @skip_killing_froggy
+    ; save indices as check_froggy_collisions uses it
     txa
     pha
-    ldx #1 ; TODO: bram fix this so it picks the right frog idx for now always the first
-    jsr respawn_froggy
+    tya
+    pha
+
+    lda 1, X; store car Y
+    tay
+    lda 0, X; store car X
+    tax
+    jsr check_froggy_collisions
+    
+    ; restore indices
+    pla
+    tay
     pla
     tax
-    jmp @skip
-@skip_killing_froggy:
 
 ; ===================
-; done with this car
+; done with this car,
 
+; advance to next car
     txa
     clc
     adc #SIZE_OF_CAR
@@ -117,7 +103,43 @@ update_car:
     cpy #NUMBER_OF_CARS
     bcc update_car
 
-@skip:
+    rts
+.endproc
+
+; set X and Y registers to car position
+.proc check_froggy_collisions
+    FROGGY_PADDING = 2
+    FROGGY_SIZE = 16 - (FROGGY_PADDING * 2)
+
+    stx square_x
+    sty square_y
+
+    lda #FROGGY_SIZE
+    sta square_size
+
+    ldx #0
+
+@check_froggy:
+    lda froggy_x_pos, x
+    clc
+    adc #FROGGY_PADDING
+    sta square2_x
+
+    lda froggy_y_pos, x
+    clc
+    adc #FROGGY_PADDING
+    sta square2_y
+
+    jsr aabb
+    bcc @skip_froggy_hit
+
+    jsr respawn_froggy; will use X as frog index
+
+@skip_froggy_hit:
+    inx
+    cpx players_amount
+    bcc @check_froggy
+
     rts
 .endproc
 
