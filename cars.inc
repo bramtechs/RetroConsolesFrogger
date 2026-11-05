@@ -96,7 +96,12 @@ update_car:
     jsr aabb
 
     bcc @skip_killing_froggy
-    jsr kill_froggy
+    txa
+    pha
+    ldx #1 ; TODO: bram fix this so it picks the right frog idx for now always the first
+    jsr respawn_froggy
+    pla
+    tax
     jmp @skip
 @skip_killing_froggy:
 

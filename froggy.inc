@@ -31,7 +31,6 @@ FROGGY_DIRECTION_RIGHT = %00010000
 FROGGY_DIRECTION_ALL = FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN | FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT
 
 .segment "ZEROPAGE"
-current_froggy:         .res 1 ; determines which frog gets modified 0 = player 1  1 = player 2
 froggy_x_pos:           .res 2 ; x pos of froggy
 froggy_y_pos: 	        .res 2 ; y pos of froggy
 froggy_moved_this_jump: .res 2 ; the amount of pixels the frog moved since the start of the jump
@@ -50,7 +49,7 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
 ;*****************************************************************
 ; UPDATE CODE
 ;*****************************************************************
-.proc init_froggy
+.proc init_froggies
     lda players_amount
     cmp #1
     bne two_player_mode_init ; initialze frogs in their 2 player mode configuration
@@ -92,9 +91,13 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
 .proc update_froggies
     ldx #0
     frogs_loop:
-        stx current_froggy
+
+        txa
+        pha
         jsr update_froggy ; update frog that has been stored in current_froggy
-        ldx current_froggy
+        pla
+        tax
+        
         inx
         cpx players_amount
         bne frogs_loop
@@ -138,9 +141,38 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
     rts
 .endproc
 
-.proc kill_froggy
-    jsr init_froggy
-    ; TODO do more stuff here
+.proc respawn_froggy ; store player idx in X to select which frog gets killed
+    lda players_amount
+    cmp #1 
+    bne two_player_mode_respawn
+        ; 1 player mode
+        lda #FROGGY_START_POS_X
+        sta froggy_x_pos
+        lda #FROGGY_START_POS_Y
+        sta froggy_y_pos
+ 
+        jmp end_respawn_pos
+    two_player_mode_respawn:
+        cpx #0 ; 0 = first frog
+        bne respawn_second_frog
+            lda #FROGGY_START_POS_X_P1
+            sta froggy_x_pos, x
+            lda #FROGGY_START_POS_Y_P1
+            sta froggy_y_pos, x
+            jmp end_respawn_pos
+
+        respawn_second_frog:
+            lda #FROGGY_START_POS_X_P2
+            sta froggy_x_pos, x
+            lda #FROGGY_START_POS_Y_P2
+            sta froggy_y_pos, x
+        
+    end_respawn_pos:
+
+    ; let the frog face up
+    lda #FROGGY_DIRECTION_UP
+    sta froggy_state, x
+    
     rts
 .endproc
 
@@ -265,7 +297,7 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
         clc
         adc #16
         tay
-        
+
         inx
         cpx players_amount
         bne frog_position_draw_loop

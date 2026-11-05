@@ -291,12 +291,12 @@ textloop:
  	:
 
 	; TODO temp always to player mode
-	lda #1
+	lda #2
 	sta players_amount 
 	
 	; place our car sprites on the screen
 	jsr init_cars
-	jsr init_froggy ; initialize the frog position and direction
+	jsr init_froggies ; initialize the frog position and direction
 
  	; get the screen to render
  	jsr ppu_update
