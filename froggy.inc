@@ -30,6 +30,12 @@ FROGGY_DIRECTION_RIGHT = %00010000
 ; used to turn all directions off 
 FROGGY_DIRECTION_ALL = FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN | FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT
 
+; --- FROGGY SPRITE SLOTS OAM OFFSETS ---
+TOP_LEFT     = 0
+BOTTOM_LEFT  = 4
+TOP_RIGHT    = 8
+BOTTOM_RIGHT = 12
+
 .segment "ZEROPAGE"
 froggy_x_pos:           .res 2 ; x pos of froggy
 froggy_y_pos: 	        .res 2 ; y pos of froggy
@@ -41,8 +47,7 @@ froggy_state:           .res 2 ; bit 0   : is moving
 froggy_input:           .res 1 ; the inputs that the frog uses to decide where to go (not specific per frog)
 
 .segment "OAM"
-oam_frog:    .res (4 * 4) ; 4 attribute bytes * 4 sprites
-oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
+oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
 .segment "CODE"
 
@@ -172,7 +177,7 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
     ; let the frog face up
     lda #FROGGY_DIRECTION_UP
     sta froggy_state, x
-    
+
     rts
 .endproc
 
@@ -261,17 +266,11 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
     rts
 .endproc
 
-
 ;*****************************************************************
 ; DRAWING CODE
 ;*****************************************************************
 .proc draw_froggies
     jsr froggy_look ; let the sprites face in the correct diretion based on froggy_state flags
-
-    TOP_LEFT     = 0
-    BOTTOM_LEFT  = 4
-    TOP_RIGHT    = 8
-    BOTTOM_RIGHT = 12
 
     ldx #0 ; frog index
     ldy #0 ; oam offset of frogs
@@ -304,150 +303,70 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
     rts
 .endproc
 
+.macro set_frog_sprite      slot, tile_idx, attribute
+    lda #tile_idx
+    sta oam_frog + slot + SPR_INDEX, y
+    lda #attribute
+    sta oam_frog + slot + SPR_ATTRIBUTES, y
+.endmacro
+
 .proc froggy_look
-    ; 0 = TOP_LEFT, 2 = TOP_RIGHT
-    ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
+
     ldx #0
+    ldy #0
+    froggy_look_loop:
+        lda froggy_state, x
+        and #FROGGY_DIRECTION_UP
+        beq :+
+            set_frog_sprite TOP_LEFT    , 0, 0
+            set_frog_sprite BOTTOM_LEFT , 1, 0
+            set_frog_sprite TOP_RIGHT   , 0, AFLAG_FLIP_X
+            set_frog_sprite BOTTOM_RIGHT, 1, AFLAG_FLIP_X
+            jmp end_look_this_player
+        :
 
-    lda froggy_state
-    and #FROGGY_DIRECTION_UP
-    beq :+
-        store_sprite_at oam_frog + 0, SPR_PATTERN, #0
-	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
+        lda froggy_state, x
+        and #FROGGY_DIRECTION_DOWN
+        beq :+
+            set_frog_sprite TOP_LEFT    , 1, AFLAG_FLIP_Y
+            set_frog_sprite BOTTOM_LEFT , 0, AFLAG_FLIP_Y
+            set_frog_sprite TOP_RIGHT   , 1, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_frog_sprite BOTTOM_RIGHT, 0, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            jmp end_look_this_player
+        :
 
-	    store_sprite_at oam_frog + 1, SPR_PATTERN, #1
-	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #0
+        lda froggy_state, x
+        and #FROGGY_DIRECTION_LEFT
+        beq :+
+            set_frog_sprite TOP_LEFT    , 2, AFLAG_FLIP_X
+            set_frog_sprite BOTTOM_LEFT , 2, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_frog_sprite TOP_RIGHT   , 3, AFLAG_FLIP_X
+            set_frog_sprite BOTTOM_RIGHT, 3, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            jmp end_look_this_player
+        :
 
-	    store_sprite_at oam_frog + 2, SPR_PATTERN, #0
-	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
+        lda froggy_state, x
+        and #FROGGY_DIRECTION_RIGHT
+        beq :+
+            set_frog_sprite TOP_LEFT    , 3, 0
+            set_frog_sprite BOTTOM_LEFT , 3, AFLAG_FLIP_Y
+            set_frog_sprite TOP_RIGHT   , 2, 0
+            set_frog_sprite BOTTOM_RIGHT, 2, AFLAG_FLIP_Y
+            jmp end_look_this_player
+        :
+        
+        end_look_this_player:
 
-	    store_sprite_at oam_frog + 3, SPR_PATTERN, #1
-	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-        jmp look_p2
-    :
+        tya
+        clc
+        adc #16
+        tay
 
-    lda froggy_state
-    and #FROGGY_DIRECTION_DOWN
-    beq :+
-        store_sprite_at oam_frog + 0, SPR_PATTERN, #1
-        store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
+        inx
+        cpx players_amount
+        beq :+ 
+            jmp froggy_look_loop
+        :
 
-        store_sprite_at oam_frog + 1, SPR_PATTERN, #0
-        store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-        store_sprite_at oam_frog + 2, SPR_PATTERN, #1
-        store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-
-        store_sprite_at oam_frog + 3, SPR_PATTERN, #0
-        store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-        jmp look_p2
-    :
-
-    lda froggy_state
-    and #FROGGY_DIRECTION_LEFT
-    beq :+
-        store_sprite_at oam_frog + 0, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 1, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-
-	    store_sprite_at oam_frog + 2, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 3, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-        jmp look_p2
-    :
-
-    lda froggy_state
-    and #FROGGY_DIRECTION_RIGHT
-    beq :+
-        store_sprite_at oam_frog + 0, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 0, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 1, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite_at oam_frog + 2, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 2, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 3, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-        jmp look_p2
-    :
-
-    look_p2:
-
-    inx
-
-
-    lda froggy_state, x
-    and #FROGGY_DIRECTION_UP
-    beq :+
-        store_sprite_at oam_frog + 4 + 0, SPR_PATTERN, #0
-	    store_sprite_at oam_frog + 4 + 0, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 4 + 1, SPR_PATTERN, #1
-	    store_sprite_at oam_frog + 4 + 1, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 4 + 2, SPR_PATTERN, #0
-	    store_sprite_at oam_frog + 4 + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 4 + 3, SPR_PATTERN, #1
-	    store_sprite_at oam_frog + 4 + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-        rts
-    :
-
-    lda froggy_state, x
-    and #FROGGY_DIRECTION_DOWN
-    beq :+
-        store_sprite_at oam_frog + 4 + 0, SPR_PATTERN, #1
-        store_sprite_at oam_frog + 4 + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-        store_sprite_at oam_frog + 4 + 1, SPR_PATTERN, #0
-        store_sprite_at oam_frog + 4 + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-        store_sprite_at oam_frog + 4 + 2, SPR_PATTERN, #1
-        store_sprite_at oam_frog + 4 + 2, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-
-        store_sprite_at oam_frog + 4 + 3, SPR_PATTERN, #0
-        store_sprite_at oam_frog + 4 + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_Y | AFLAG_FLIP_X)
-        rts
-    :
-
-    lda froggy_state, x
-    and #FROGGY_DIRECTION_LEFT
-    beq :+
-        store_sprite_at oam_frog + 4 + 0, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 4 + 0, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 4 + 1, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 4 + 1, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-
-	    store_sprite_at oam_frog + 4 + 2, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 4 + 2, SPR_ATTRIBUTES, #AFLAG_FLIP_X
-
-	    store_sprite_at oam_frog + 4 + 3, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 4 + 3, SPR_ATTRIBUTES, #(AFLAG_FLIP_X | AFLAG_FLIP_Y)
-        rts
-    :
-
-    lda froggy_state, x
-    and #FROGGY_DIRECTION_RIGHT
-    beq :+
-        store_sprite_at oam_frog + 4 + 0, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 4 + 0, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 4 + 1, SPR_PATTERN, #3
-	    store_sprite_at oam_frog + 4 + 1, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-
-	    store_sprite_at oam_frog + 4 + 2, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 4 + 2, SPR_ATTRIBUTES, #0
-
-	    store_sprite_at oam_frog + 4 + 3, SPR_PATTERN, #2
-	    store_sprite_at oam_frog + 4 + 3, SPR_ATTRIBUTES, #AFLAG_FLIP_Y
-        rts
-    :
     rts
 .endproc

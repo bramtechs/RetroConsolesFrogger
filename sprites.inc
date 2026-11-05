@@ -18,7 +18,7 @@ AFLAG_FLIP_Y = %10000000
 
 SPR_X = $03 ; Sprite X (left)
 SPR_Y = $00 ; Sprite Y (top + 1)
-SPR_PATTERN = $01 ; Sprite pattern
+SPR_INDEX = $01 ; Sprite index
 SPR_ATTRIBUTES = $02 ; Sprite attribute
 
 .mac load_sprite index, offset ; Assumes Y/X is incremented by 4 every time when substituting index for it

@@ -290,7 +290,7 @@ textloop:
 	jmp textloop
  	:
 
-	; TODO temp always to player mode
+	; TODO move to main menuu selection screen or something
 	lda #2
 	sta players_amount 
 	
