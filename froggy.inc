@@ -8,6 +8,16 @@ FROGGEY_MIN_Y_POS = 0
 FROGGEY_MAX_X_POS = 256 - 16
 FROGGEY_MIN_X_POS = 0
 
+; starting positions of the frog in 1 player mode
+FROGGY_START_POS_X = 112 ; in the middle of the screen
+FROGGY_START_POS_Y = 208 ; at the bottom of the screen
+
+; starting positions of frogs in 2 player mode
+FROGGY_START_POS_X_P1 = 64  ; in the first quarter of the screen
+FROGGY_START_POS_Y_P1 = 208 ; at the bottom of the screen
+FROGGY_START_POS_X_P2 = 176 ; in the third quarter of the screen
+FROGGY_START_POS_Y_P2 = 208 ; at the bottom of the screen
+
 ; --- FROGGY STATE FLAGS ---
 FROGGY_IS_MOVING     = %00000001 ; the is moving status bit
 
@@ -41,33 +51,45 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
 ; UPDATE CODE
 ;*****************************************************************
 .proc init_froggy
-    ; TODO seperate init for frogs
-    ldx #0
-    init_froggy_loop:
-        lda #112 ; x starting pos frog
+    lda players_amount
+    cmp #1
+    bne two_player_mode_init ; initialze frogs in their 2 player mode configuration
+        ; 1 player mode:
+        ; set starting positions
+        lda #FROGGY_START_POS_X
+        sta froggy_x_pos
+        lda #FROGGY_START_POS_Y
+        sta froggy_y_pos
+
+        ;let froggy face up
+        lda #FROGGY_DIRECTION_UP
+        sta froggy_state
+
+        jmp end_froggies_init
+    two_player_mode_init:
+        ; 2 player mode:
+
+        lda #FROGGY_START_POS_X_P1
+        sta froggy_x_pos
+        lda #FROGGY_START_POS_Y_P1
+        sta froggy_y_pos
+
+        ldx #1 ; second player
+        lda #FROGGY_START_POS_X_P2
         sta froggy_x_pos, x
-        lda #208 ; y starting pos frog
+        lda #FROGGY_START_POS_Y_P2
         sta froggy_y_pos, x
 
-        ; set the starting direction of the frog 
+        ;let both froggies face up
         lda #FROGGY_DIRECTION_UP
+        sta froggy_state
         sta froggy_state, x
 
-        inx
-
-        lda #160 ; x starting pos frog
-        sta froggy_x_pos, x
-        lda #208 ; y starting pos frog
-        sta froggy_y_pos, x
-
-        ; set the starting direction of the frog 
-        lda #FROGGY_DIRECTION_UP
-        sta froggy_state, x
-
+    end_froggies_init:
     rts
 .endproc
 
-.proc update_all_froggies
+.proc update_froggies
     ldx #0
     frogs_loop:
         stx current_froggy
@@ -211,51 +233,42 @@ oam_frog_p2: .res (4 * 4) ; 4 attribute bytes * 4 sprites
 ;*****************************************************************
 ; DRAWING CODE
 ;*****************************************************************
-.proc draw_froggy
+.proc draw_froggies
     jsr froggy_look ; let the sprites face in the correct diretion based on froggy_state flags
 
-    ; 0 = TOP_LEFT, 2 = TOP_RIGHT
-    ; 1 = BOTTOM_LEFT, 3 = BOTTOM_RIGHT
-    ; store the the position values to the OAM
-    
-    ldx #0
+    TOP_LEFT     = 0
+    BOTTOM_LEFT  = 4
+    TOP_RIGHT    = 8
+    BOTTOM_RIGHT = 12
 
-    lda froggy_x_pos ; first the two left most sprites
-    store_sprite_at oam_frog + 0, SPR_X  
-    store_sprite_at oam_frog + 1, SPR_X 
-    clc
-    adc #8 ; then the right most sprites which are 8 pixels to the right
-    store_sprite_at oam_frog + 2, SPR_X
-    store_sprite_at oam_frog + 3, SPR_X
+    ldx #0 ; frog index
+    ldy #0 ; oam offset of frogs
+    frog_position_draw_loop:
+        ; store the the position values to the OAM
+        lda froggy_x_pos, x; first the two left most sprites
+        sta oam_frog + TOP_LEFT    + SPR_X, y
+        sta oam_frog + BOTTOM_LEFT + SPR_X, y
+        clc
+        adc #8 ; then the right most sprites which are 8 pixels to the right
+        sta oam_frog + TOP_RIGHT    + SPR_X, y
+        sta oam_frog + BOTTOM_RIGHT + SPR_X, y
 
-    lda froggy_y_pos ; first the top most sprites
-    store_sprite_at oam_frog + 0, SPR_Y
-    store_sprite_at oam_frog + 2, SPR_Y
-    clc
-    adc #8 ; then the bottom most sprites which are 8 pixels to the bottom
-    store_sprite_at oam_frog + 1, SPR_Y
-    store_sprite_at oam_frog + 3, SPR_Y
+        lda froggy_y_pos, x ; first the top most sprites
+        sta oam_frog + TOP_LEFT  + SPR_Y, y
+        sta oam_frog + TOP_RIGHT + SPR_Y, y
+        clc
+        adc #8 ; then the bottom most sprites which are 8 pixels to the bottom
+        sta oam_frog + BOTTOM_LEFT  + SPR_Y, y
+        sta oam_frog + BOTTOM_RIGHT + SPR_Y, y
 
-
-    inx; then second player 
-    
-
-    lda froggy_x_pos, x ; first the two left most sprites
-    store_sprite_at oam_frog + 4 + 0, SPR_X  
-    store_sprite_at oam_frog + 4 + 1, SPR_X 
-    clc
-    adc #8 ; then the right most sprites which are 8 pixels to the right
-    store_sprite_at oam_frog + 4 + 2, SPR_X
-    store_sprite_at oam_frog + 4 + 3, SPR_X
-
-    lda froggy_y_pos, x ; first the top most sprites
-    store_sprite_at oam_frog + 4 + 0, SPR_Y
-    store_sprite_at oam_frog + 4 + 2, SPR_Y
-    clc
-    adc #8 ; then the bottom most sprites which are 8 pixels to the bottom
-    store_sprite_at oam_frog + 4 + 1, SPR_Y
-    store_sprite_at oam_frog + 4 + 3, SPR_Y
-
+        tya
+        clc
+        adc #16
+        tay
+        
+        inx
+        cpx players_amount
+        bne frog_position_draw_loop
     rts
 .endproc
 

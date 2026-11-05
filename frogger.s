@@ -1,6 +1,3 @@
-; CH05 - Programming Games for NES
-; Base NES game shell demo
-
 ;*****************************************************************
 ; Sprite OAM Data area - copied to VRAM in NMI routine
 ;*****************************************************************
@@ -294,7 +291,7 @@ textloop:
  	:
 
 	; TODO temp always to player mode
-	lda #2
+	lda #1
 	sta players_amount 
 	
 	; place our car sprites on the screen
@@ -305,21 +302,19 @@ textloop:
  	jsr ppu_update
 
  mainloop:
- 	; skip reading controls if and change has not been drawn
+ 	; skip updating if and change has not been drawn
  	lda nmi_ready
  	cmp #0
  	bne mainloop
 
  	jsr poll_inputs ; read the gamepad buttons
-	jsr update_all_froggies; update position and direction of all frogs
 
-skip_jump_sound:
-
-	jsr draw_froggy ; update OAM sprites of froggy
+	jsr update_froggies; update position and direction of all frogs
+	jsr draw_froggies ; update OAM sprites of froggy
 
 	jsr update_cars ; move cars around
 	jsr draw_cars
-
+	
  	; ensure our changes are rendered
  	lda #1
  	sta nmi_ready
