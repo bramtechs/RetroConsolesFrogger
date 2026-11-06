@@ -296,7 +296,7 @@ textloop:
 	
 	; place our car sprites on the screen
 	jsr init_cars
-	jsr init_froggies ; initialize the frog position and direction
+	jsr init_frogs ; initialize the frog position and direction
 
  	; get the screen to render
  	jsr ppu_update
@@ -309,8 +309,8 @@ textloop:
 
  	jsr poll_inputs ; read the gamepad buttons
 
-	jsr update_froggies; update position and direction of all frogs
-	jsr draw_froggies ; update OAM sprites of froggy
+	jsr update_frogs; update position and direction of all frogs
+	jsr draw_frogs ; update OAM sprites of froggy
 
 	jsr update_cars ; move cars around
 	jsr draw_cars

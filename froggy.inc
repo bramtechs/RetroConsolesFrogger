@@ -1,18 +1,18 @@
 ; --- CONSTANTS --- 
-FROGGY_SPEED = 2 ; speed of the frog in pixels per frame 
-FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels the frog moves in a single jump (must be divisible by FROGGY_SPEED)
+FROGGY_SPEED = 2 ; speed of froggy in pixels per frame 
+FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
 
-; max and min postion that the frog can jump to on the screen (nes screen resolution is 256 x 240)
-FROGGEY_MAX_Y_POS = 240 - 16
-FROGGEY_MIN_Y_POS = 0
-FROGGEY_MAX_X_POS = 256 - 16
-FROGGEY_MIN_X_POS = 0
+; max and min postion that froggy can jump to on the screen (nes screen resolution is 256 x 240)
+FROGGY_MAX_Y_POS = 240 - 16
+FROGGY_MIN_Y_POS = 0
+FROGGY_MAX_X_POS = 256 - 16
+FROGGY_MIN_X_POS = 0
 
-; starting positions of the frog in 1 player mode
+; starting positions of froggy in 1 player mode
 FROGGY_START_POS_X = 112 ; in the middle of the screen
 FROGGY_START_POS_Y = 208 ; at the bottom of the screen
 
-; starting positions of frogs in 2 player mode
+; starting positions of froggies in 2 player mode
 FROGGY_START_POS_X_P1 = 64  ; in the first quarter of the screen
 FROGGY_START_POS_Y_P1 = 208 ; at the bottom of the screen
 FROGGY_START_POS_X_P2 = 176 ; in the third quarter of the screen
@@ -22,10 +22,10 @@ FROGGY_START_POS_Y_P2 = 208 ; at the bottom of the screen
 FROGGY_IS_MOVING     = %00000001 ; the is moving status bit
 
 ; the direction bits of the direction froggy is facing stored in froggy_state
-FROGGY_DIRECTION_UP    = %00000010 
-FROGGY_DIRECTION_DOWN  = %00000100 
-FROGGY_DIRECTION_LEFT  = %00001000 
-FROGGY_DIRECTION_RIGHT = %00010000 
+FROGGY_DIRECTION_UP    = %00000010
+FROGGY_DIRECTION_DOWN  = %00000100
+FROGGY_DIRECTION_LEFT  = %00001000
+FROGGY_DIRECTION_RIGHT = %00010000
 
 ; used to turn all directions off 
 FROGGY_DIRECTION_ALL = FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN | FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT
@@ -35,6 +35,8 @@ TOP_LEFT     = 0
 BOTTOM_LEFT  = 4
 TOP_RIGHT    = 8
 BOTTOM_RIGHT = 12
+
+OAM_OFFSET_BETWEEN_FROGS = 16
 
 .segment "ZEROPAGE"
 froggy_x_pos:           .res 2 ; x pos of froggy
@@ -47,14 +49,14 @@ froggy_state:           .res 2 ; bit 0   : is moving
 froggy_input:           .res 1 ; the inputs that the frog uses to decide where to go (not specific per frog)
 
 .segment "OAM"
-oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
+oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
 .segment "CODE"
 
 ;*****************************************************************
 ; UPDATE CODE
 ;*****************************************************************
-.proc init_froggies
+.proc init_frogs
     lda players_amount
     cmp #1
     bne two_player_mode_init ; initialze frogs in their 2 player mode configuration
@@ -69,7 +71,7 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         lda #FROGGY_DIRECTION_UP
         sta froggy_state
 
-        jmp end_froggies_init
+        jmp end_frogs_init
     two_player_mode_init:
         ; 2 player mode:
 
@@ -89,17 +91,17 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_state
         sta froggy_state, x
 
-    end_froggies_init:
+    end_frogs_init:
     rts
 .endproc
 
-.proc update_froggies
+.proc update_frogs
     ldx #0
     frogs_loop:
 
         txa
         pha
-        jsr update_froggy ; update frog that has been stored in current_froggy
+        jsr update_froggy
         pla
         tax
         
@@ -110,14 +112,13 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     rts
 .endproc
 
-.proc update_froggy
+.proc update_froggy ; set x as the frog idx to select which frog to update
     lda froggy_state, x
     and #FROGGY_IS_MOVING
     bne froggy_moving   ; already moving, ignore buttons
 
         ; not moving first check if there was a buffered input 
         lda froggy_buffered_input, x
-        cmp #0
         beq :+ ; buffered input = 0, no buffered input
             sta froggy_input
             lda #0
@@ -203,10 +204,10 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
 .proc check_buttons_inputs
     ; check for button inputs and modify the froggy state if one was pressed
-    handle_button_input PAD_UP,    froggy_y_pos, FROGGEY_MIN_Y_POS, FROGGY_DIRECTION_UP
-    handle_button_input PAD_DOWN,  froggy_y_pos, FROGGEY_MAX_Y_POS, FROGGY_DIRECTION_DOWN
-    handle_button_input PAD_LEFT,  froggy_x_pos, FROGGEY_MIN_X_POS, FROGGY_DIRECTION_LEFT
-    handle_button_input PAD_RIGHT, froggy_x_pos, FROGGEY_MAX_X_POS, FROGGY_DIRECTION_RIGHT
+    handle_button_input PAD_UP,    froggy_y_pos, FROGGY_MIN_Y_POS, FROGGY_DIRECTION_UP
+    handle_button_input PAD_DOWN,  froggy_y_pos, FROGGY_MAX_Y_POS, FROGGY_DIRECTION_DOWN
+    handle_button_input PAD_LEFT,  froggy_x_pos, FROGGY_MIN_X_POS, FROGGY_DIRECTION_LEFT
+    handle_button_input PAD_RIGHT, froggy_x_pos, FROGGY_MAX_X_POS, FROGGY_DIRECTION_RIGHT
     rts
 .endproc
 
@@ -269,32 +270,33 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 ;*****************************************************************
 ; DRAWING CODE
 ;*****************************************************************
-.proc draw_froggies
-    jsr froggy_look ; let the sprites face in the correct diretion based on froggy_state flags
+.proc draw_frogs
+    jsr update_sprite_directions ; let the sprites face in the correct diretion based on froggy_state flags
 
     ldx #0 ; frog index
     ldy #0 ; oam offset of frogs
     frog_position_draw_loop:
         ; store the the position values to the OAM
         lda froggy_x_pos, x; first the two left most sprites
-        sta oam_frog + TOP_LEFT    + SPR_X, y
-        sta oam_frog + BOTTOM_LEFT + SPR_X, y
+        sta oam_froggy + TOP_LEFT    + SPR_X, y
+        sta oam_froggy + BOTTOM_LEFT + SPR_X, y
         clc
         adc #8 ; then the right most sprites which are 8 pixels to the right
-        sta oam_frog + TOP_RIGHT    + SPR_X, y
-        sta oam_frog + BOTTOM_RIGHT + SPR_X, y
+        sta oam_froggy + TOP_RIGHT    + SPR_X, y
+        sta oam_froggy + BOTTOM_RIGHT + SPR_X, y
 
         lda froggy_y_pos, x ; first the top most sprites
-        sta oam_frog + TOP_LEFT  + SPR_Y, y
-        sta oam_frog + TOP_RIGHT + SPR_Y, y
+        sta oam_froggy + TOP_LEFT  + SPR_Y, y
+        sta oam_froggy + TOP_RIGHT + SPR_Y, y
         clc
         adc #8 ; then the bottom most sprites which are 8 pixels to the bottom
-        sta oam_frog + BOTTOM_LEFT  + SPR_Y, y
-        sta oam_frog + BOTTOM_RIGHT + SPR_Y, y
+        sta oam_froggy + BOTTOM_LEFT  + SPR_Y, y
+        sta oam_froggy + BOTTOM_RIGHT + SPR_Y, y
 
+        ; go to the next frog by updating the OAM offset and the player index
         tya
         clc
-        adc #16
+        adc #OAM_OFFSET_BETWEEN_FROGS
         tay
 
         inx
@@ -303,14 +305,18 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     rts
 .endproc
 
-.macro set_frog_sprite      slot, tile_idx, attribute
+
+; slot      = which corner of the 2x2 sprite
+; tile_idx  = what tile to use from the sprite table
+; attribute = what sprite attributes to use (fliping etc)
+.macro set_froggy_sprite_slot      slot, tile_idx, attribute 
     lda #tile_idx
-    sta oam_frog + slot + SPR_INDEX, y
+    sta oam_froggy + slot + SPR_INDEX, y
     lda #attribute
-    sta oam_frog + slot + SPR_ATTRIBUTES, y
+    sta oam_froggy + slot + SPR_ATTRIBUTES, y
 .endmacro
 
-.proc froggy_look
+.proc update_sprite_directions
 
     ldx #0
     ldy #0
@@ -318,40 +324,40 @@ oam_frog:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         lda froggy_state, x
         and #FROGGY_DIRECTION_UP
         beq :+
-            set_frog_sprite TOP_LEFT    , 0, 0
-            set_frog_sprite BOTTOM_LEFT , 1, 0
-            set_frog_sprite TOP_RIGHT   , 0, AFLAG_FLIP_X
-            set_frog_sprite BOTTOM_RIGHT, 1, AFLAG_FLIP_X
+            set_froggy_sprite_slot TOP_LEFT    , 0, 0
+            set_froggy_sprite_slot BOTTOM_LEFT , 1, 0
+            set_froggy_sprite_slot TOP_RIGHT   , 0, AFLAG_FLIP_X
+            set_froggy_sprite_slot BOTTOM_RIGHT, 1, AFLAG_FLIP_X
             jmp end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_DOWN
         beq :+
-            set_frog_sprite TOP_LEFT    , 1, AFLAG_FLIP_Y
-            set_frog_sprite BOTTOM_LEFT , 0, AFLAG_FLIP_Y
-            set_frog_sprite TOP_RIGHT   , 1, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            set_frog_sprite BOTTOM_RIGHT, 0, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_LEFT    , 1, AFLAG_FLIP_Y
+            set_froggy_sprite_slot BOTTOM_LEFT , 0, AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_RIGHT   , 1, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot BOTTOM_RIGHT, 0, AFLAG_FLIP_X | AFLAG_FLIP_Y
             jmp end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_LEFT
         beq :+
-            set_frog_sprite TOP_LEFT    , 2, AFLAG_FLIP_X
-            set_frog_sprite BOTTOM_LEFT , 2, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            set_frog_sprite TOP_RIGHT   , 3, AFLAG_FLIP_X
-            set_frog_sprite BOTTOM_RIGHT, 3, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_LEFT    , 2, AFLAG_FLIP_X
+            set_froggy_sprite_slot BOTTOM_LEFT , 2, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_RIGHT   , 3, AFLAG_FLIP_X
+            set_froggy_sprite_slot BOTTOM_RIGHT, 3, AFLAG_FLIP_X | AFLAG_FLIP_Y
             jmp end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_RIGHT
         beq :+
-            set_frog_sprite TOP_LEFT    , 3, 0
-            set_frog_sprite BOTTOM_LEFT , 3, AFLAG_FLIP_Y
-            set_frog_sprite TOP_RIGHT   , 2, 0
-            set_frog_sprite BOTTOM_RIGHT, 2, AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_LEFT    , 3, 0
+            set_froggy_sprite_slot BOTTOM_LEFT , 3, AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_RIGHT   , 2, 0
+            set_froggy_sprite_slot BOTTOM_RIGHT, 2, AFLAG_FLIP_Y
             jmp end_look_this_player
         :
         
