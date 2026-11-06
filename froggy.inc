@@ -12,7 +12,7 @@ FROGGY_MIN_X_POS = 0
 FROGGY_START_POS_X = 112 ; in the middle of the screen
 FROGGY_START_POS_Y = 208 ; at the bottom of the screen
 
-; starting positions of froggies in 2 player mode
+; starting positions of frogs in 2 player mode
 FROGGY_START_POS_X_P1 = 64  ; in the first quarter of the screen
 FROGGY_START_POS_Y_P1 = 208 ; at the bottom of the screen
 FROGGY_START_POS_X_P2 = 176 ; in the third quarter of the screen
@@ -41,12 +41,12 @@ OAM_OFFSET_BETWEEN_FROGS = 16
 .segment "ZEROPAGE"
 froggy_x_pos:           .res 2 ; x pos of froggy
 froggy_y_pos: 	        .res 2 ; y pos of froggy
-froggy_moved_this_jump: .res 2 ; the amount of pixels the frog moved since the start of the jump
-froggy_buffered_input:  .res 2 ; stores the direction of an input while the frog is still moving, 0 means no input was buffered
+froggy_moved_this_jump: .res 2 ; the amount of pixels froggy moved since the start of the jump
+froggy_buffered_input:  .res 2 ; stores the direction of an input while froggy is still moving, 0 means no input was buffered
 froggy_state:           .res 2 ; bit 0   : is moving
                                ; bit 1-4 : direction moving 
                                ; bit 5-7 : unused for now
-froggy_input:           .res 1 ; the inputs that the frog uses to decide where to go (not specific per frog)
+froggy_input:           .res 1 ; the inputs that froggy uses to decide where to go (not specific per froggy)
 
 .segment "OAM"
 oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
@@ -86,7 +86,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         lda #FROGGY_START_POS_Y_P2
         sta froggy_y_pos, x
 
-        ;let both froggies face up
+        ;let both frogs face up
         lda #FROGGY_DIRECTION_UP
         sta froggy_state
         sta froggy_state, x
@@ -112,7 +112,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     rts
 .endproc
 
-.proc update_froggy ; set x as the frog idx to select which frog to update
+.proc update_froggy ; set x as froggy idx to select which froggy to update
     lda froggy_state, x
     and #FROGGY_IS_MOVING
     bne froggy_moving   ; already moving, ignore buttons
@@ -134,7 +134,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
        
         
         jsr check_buttons_inputs
-        jmp done_with_buttons ; skip checking for buffered inputs since this frame the frog was not moving
+        jmp done_with_buttons ; skip checking for buffered inputs since this frame froggy was not moving
 
     froggy_moving:
     lda buttons_pressed, x ;  get the buttons pressed this frame
@@ -147,7 +147,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     rts
 .endproc
 
-.proc respawn_froggy ; store player idx in X to select which frog gets killed
+.proc respawn_froggy ; store player idx in X to select which froggy gets killed
     lda players_amount
     cmp #1 
     bne two_player_mode_respawn
@@ -159,7 +159,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
  
         jmp end_respawn_pos
     two_player_mode_respawn:
-        cpx #0 ; 0 = first frog
+        cpx #0 ; 0 = first froggy
         bne respawn_second_frog
             lda #FROGGY_START_POS_X_P1
             sta froggy_x_pos, x
@@ -175,7 +175,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         
     end_respawn_pos:
 
-    ; let the frog face up
+    ; let froggy face up
     lda #FROGGY_DIRECTION_UP
     sta froggy_state, x
 
@@ -203,7 +203,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .endmacro
 
 .proc check_buttons_inputs
-    ; check for button inputs and modify the froggy state if one was pressed
+    ; check for button inputs and modify froggy_state if one was pressed
     handle_button_input PAD_UP,    froggy_y_pos, FROGGY_MIN_Y_POS, FROGGY_DIRECTION_UP
     handle_button_input PAD_DOWN,  froggy_y_pos, FROGGY_MAX_Y_POS, FROGGY_DIRECTION_DOWN
     handle_button_input PAD_LEFT,  froggy_x_pos, FROGGY_MIN_X_POS, FROGGY_DIRECTION_LEFT
@@ -212,44 +212,44 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .endproc
 
 .proc update_position
-    lda froggy_state, x ; get the frog state
+    lda froggy_state, x
     and #FROGGY_IS_MOVING
     beq skip_movement_update ; froggy is not moving
 
-    lda froggy_state, x ; get the frog state
+    lda froggy_state, x
     and #FROGGY_DIRECTION_UP
     beq :+
         lda froggy_y_pos, x ; get the previous pos
         sec
         sbc #FROGGY_SPEED
-        sta froggy_y_pos, x; save the new position
+        sta froggy_y_pos, x ; save the new position
     :
     
-    lda froggy_state, x ; get the frog state
+    lda froggy_state, x
     and #FROGGY_DIRECTION_DOWN
     beq :+
         lda froggy_y_pos, x ; get the previous pos
         clc
         adc #FROGGY_SPEED
-        sta froggy_y_pos, x; save the new position
+        sta froggy_y_pos, x ; save the new position
     :
     
-    lda froggy_state, x ; get the frog state
+    lda froggy_state, x
     and #FROGGY_DIRECTION_LEFT
     beq :+
-        lda froggy_x_pos, x; get the previous pos
+        lda froggy_x_pos, x ; get the previous pos
         sec
         sbc #FROGGY_SPEED
-        sta froggy_x_pos, x; save the new position
+        sta froggy_x_pos, x ; save the new position
     :
     
-    lda froggy_state, x ; get the frog state
+    lda froggy_state, x
     and #FROGGY_DIRECTION_RIGHT
     beq :+
-        lda froggy_x_pos, x; get the previous pos
+        lda froggy_x_pos, x ; get the previous pos
         clc
         adc #FROGGY_SPEED
-        sta froggy_x_pos, x; save the new position
+        sta froggy_x_pos, x ; save the new position
     :
 
     lda froggy_moved_this_jump, x
@@ -273,9 +273,9 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .proc draw_frogs
     jsr update_sprite_directions ; let the sprites face in the correct diretion based on froggy_state flags
 
-    ldx #0 ; frog index
+    ldx #0 ; froggy index
     ldy #0 ; oam offset of frogs
-    frog_position_draw_loop:
+    froggy_position_draw_loop:
         ; store the the position values to the OAM
         lda froggy_x_pos, x; first the two left most sprites
         sta oam_froggy + TOP_LEFT    + SPR_X, y
@@ -293,7 +293,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta oam_froggy + BOTTOM_LEFT  + SPR_Y, y
         sta oam_froggy + BOTTOM_RIGHT + SPR_Y, y
 
-        ; go to the next frog by updating the OAM offset and the player index
+        ; go to the next froggy by updating the OAM offset and the player index
         tya
         clc
         adc #OAM_OFFSET_BETWEEN_FROGS
@@ -301,7 +301,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
         inx
         cpx players_amount
-        bne frog_position_draw_loop
+        bne froggy_position_draw_loop
     rts
 .endproc
 
