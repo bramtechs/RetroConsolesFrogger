@@ -63,7 +63,7 @@ default_palette:
 .byte $0F,$00,$10,$30 ; 
 
 ; Sprites
-.byte $0F,$1A,$2A,$2B ; 0 (froggy)
-.byte $0F,$14,$24,$34 ; 
+.byte $0F,$1A,$2A,$2B ; 0 (froggy player 1)
+.byte $0F,$12,$21,$34 ; 1 (froggy player 2)
 .byte $0F,$1B,$2B,$3B ; 
 .byte $0F,$12,$22,$32 ; 

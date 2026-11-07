@@ -1,6 +1,6 @@
 ; Joystick/Controller values
 JOYPAD1 = $4016 ; Joypad 1
-JOYPAD2 = $4017 ; Joypad 2
+JOYPAD2 = $4017 ; Joypad 2 (read only)
 
 ; Gamepad bit values
 PAD_A      = %00000001

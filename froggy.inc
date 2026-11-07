@@ -312,7 +312,8 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .macro set_froggy_sprite_slot      slot, tile_idx, attribute 
     lda #tile_idx
     sta oam_froggy + slot + SPR_INDEX, y
-    lda #attribute
+    txa            ; player index is the pallete
+    ora #attribute ; add the flip bits
     sta oam_froggy + slot + SPR_ATTRIBUTES, y
 .endmacro
 
