@@ -7,7 +7,7 @@
 
 SIZE_OF_CAR = 4
 SIZE_OF_SPRITE = 4
-NUMBER_OF_CARS = 4
+NUMBER_OF_CARS = 5
 
 .segment "ZEROPAGE"
 cars_state: .res SIZE_OF_CAR * NUMBER_OF_CARS
@@ -29,10 +29,11 @@ oam_cars: .res NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE
 .endmacro
 
 .proc init_cars
-    init_car 0,     60,  16, 1, %00000001
-    init_car 1,     100, 32, 1, %00000000
-    init_car 2,     20,  64, 1, %00000001
-    init_car 3,     5,   80, 1, %00000001
+    init_car 0,     60,  (16*8), 1, %00000001
+    init_car 1,     100, (18*8), 1, %00000000
+    init_car 2,     20,  (20*8), 1, %00000001
+    init_car 3,     5,   (22*8), 1, %00000001
+    init_car 4,     200, (24*8), 1, %00000000
 
     rts
 .endproc

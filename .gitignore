@@ -3,3 +3,4 @@
 *.map.txt
 *.labels.txt
 *.dbg
+.DS_Store

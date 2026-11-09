@@ -7,6 +7,8 @@ TILE_ROAD_TOP = $02
 TILE_ROAD_BOTTOM = $03
 TILE_PAVEMENT_TOP = $04
 TILE_PAVEMENT_BOTTOM = $05
+TILE_RIVER_0 = $06
+TILE_RIVER_1 = $07
 
 ; Constants for loop
 COL_AMOUNT = 32
@@ -38,6 +40,18 @@ colloop:
 background_rows:
     .byte TILE_ZERO
     .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0
+    .byte TILE_ZERO
+    .byte TILE_ZERO
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
     .byte TILE_ROAD_NEUTRAL
@@ -52,17 +66,5 @@ background_rows:
     .byte TILE_ROAD_NEUTRAL
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_ZERO
