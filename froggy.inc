@@ -3,20 +3,20 @@ FROGGY_SPEED = 2 ; speed of froggy in pixels per frame
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
 
 ; max and min postion that froggy can jump to on the screen (nes screen resolution is 256 x 240)
-FROGGY_MAX_Y_POS = 240 - 16
-FROGGY_MIN_Y_POS = 0
+FROGGY_MAX_Y_POS = 240 - 16 - 1
+FROGGY_MIN_Y_POS = 15
 FROGGY_MAX_X_POS = 256 - 16
 FROGGY_MIN_X_POS = 0
 
 ; starting positions of froggy in 1 player mode
 FROGGY_START_POS_X = 112 ; in the middle of the screen
-FROGGY_START_POS_Y = 208 ; at the bottom of the screen
+FROGGY_START_POS_Y = 208 - 1 ; at the bottom of the screen
 
 ; starting positions of frogs in 2 player mode
-FROGGY_START_POS_X_P1 = 64  ; in the first quarter of the screen
-FROGGY_START_POS_Y_P1 = 208 ; at the bottom of the screen
-FROGGY_START_POS_X_P2 = 176 ; in the third quarter of the screen
-FROGGY_START_POS_Y_P2 = 208 ; at the bottom of the screen
+FROGGY_START_POS_X_P1 = 64      ; in the first quarter of the screen
+FROGGY_START_POS_Y_P1 = 208 - 1 ; at the bottom of the screen
+FROGGY_START_POS_X_P2 = 176     ; in the third quarter of the screen
+FROGGY_START_POS_Y_P2 = 208 - 1 ; at the bottom of the screen
 
 ; --- FROGGY STATE FLAGS ---
 FROGGY_IS_MOVING     = %00000001 ; the is moving status bit

@@ -36,6 +36,8 @@ colloop:
 
 ; My beautiful nametable pillar
 background_rows:
+    .byte TILE_ZERO
+    .byte TILE_ZERO
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
     .byte TILE_ROAD_NEUTRAL
@@ -50,8 +52,6 @@ background_rows:
     .byte TILE_ROAD_NEUTRAL
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
-    .byte TILE_ZERO
-    .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_ZERO
