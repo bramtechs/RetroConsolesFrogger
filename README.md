@@ -5,13 +5,14 @@
 - [ ] Death animation
 - [ ] Logs
 - [ ] (optional) Scrolling
+- [ ] Player death animation
+- [ ] trying out 8x16 sprites because we will have to little with 64 sprites
 
 ## Jens
 - [x] Controller input
 - [x] Smooth player movement with input buffering
 - [x] Map boundaries for froggy (not being able to jump outside the screen)
-- [ ] 2 Player Mode (bugs that remain: no separate death logic, players can go through each other, code is a mess)
-- [ ] Player death animation
+- [ ] 2 Player Mode (bugs that remain: players can go through each other)
 
 
 ## Oleg
