@@ -22,13 +22,14 @@ FROGGY_START_POS_X_P2 = 176     ; in the third quarter of the screen
 FROGGY_START_POS_Y_P2 = 208 - 1 ; at the bottom of the screen
 
 ; --- FROGGY STATE FLAGS ---
-FROGGY_IS_MOVING = %00000001 ; the is moving status bit
+FROGGY_IS_MOVING = %00010000 ; the is moving status bit
+FROGGY_IS_RETURNING_FROM_COLLISION = %00100000 ; 1 if the frog collided and is moving mback to its position from before the jump
 
 ; the direction bits of the direction froggy is facing stored in froggy_state
-FROGGY_DIRECTION_UP    = %00000010
-FROGGY_DIRECTION_DOWN  = %00000100
-FROGGY_DIRECTION_LEFT  = %00001000
-FROGGY_DIRECTION_RIGHT = %00010000
+FROGGY_DIRECTION_UP    = %00000001
+FROGGY_DIRECTION_DOWN  = %00000010
+FROGGY_DIRECTION_LEFT  = %00000100
+FROGGY_DIRECTION_RIGHT = %00001000
 
 ; used to turn all directions off 
 FROGGY_DIRECTION_ALL = FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN | FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT
@@ -46,9 +47,10 @@ froggy_x_pos:           .res 2 ; x pos of froggy
 froggy_y_pos: 	        .res 2 ; y pos of froggy
 froggy_moved_this_jump: .res 2 ; the amount of pixels froggy moved since the start of the jump
 froggy_buffered_input:  .res 2 ; stores the direction of an input while froggy is still moving, 0 means no input was buffered
-froggy_state:           .res 2 ; bit 0   : is moving
-                               ; bit 1-4 : direction moving 
-                               ; bit 5-7 : unused for now
+froggy_state:           .res 2 ; bit 0-3 : direction moving
+                               ; bit 4   : is moving
+                               ; bit 5   : is returing from collision
+                               ; 6-7     : unused for now
 froggy_input:           .res 1 ; the inputs that froggy uses to decide where to go 
                                ; gets checked right before updating the frog so 1 variable is enough for all frogs
 froggy_self:            .res 1 ; index of the frog currently being checked (cant store in x because cant compare x with y)
@@ -125,7 +127,16 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
     @frog_loop:
         ldy #0 ; the other frogs
+
         stx froggy_self
+
+        lda froggy_state, x
+        and #(FROGGY_IS_MOVING)
+        beq @skip_frog ; skip collision check if we are not moving
+
+        lda froggy_state, x
+        and #(FROGGY_IS_RETURNING_FROM_COLLISION)
+        bne @skip_frog ; skip collision check if we are already moving to our original position
         
         @other_frog_loop:
             cpy froggy_self
@@ -213,7 +224,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     cmp #0
     beq :+ ; not moving horizontaly
         lda froggy_state, x
-        eor #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT) ; flip the left and right direction bits
+        ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
         sta froggy_state, x
     :
 
@@ -222,7 +233,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     cmp #0
     beq :+ ; not moving horizontaly
         lda froggy_state, x
-        eor #(FROGGY_DIRECTION_UP| FROGGY_DIRECTION_DOWN) ; flip the up and down direction bits
+        ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
         sta froggy_state, x
     :
     rts
@@ -231,7 +242,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .proc update_froggy
     lda froggy_state, x
     and #FROGGY_IS_MOVING
-    bne froggy_moving   ; already moving, ignore buttons
+    bne froggy_moving ; already moving, ignore buttons
 
         ; not moving first check if there was a buffered input 
         lda froggy_buffered_input, x
@@ -261,8 +272,6 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     jsr update_position
     rts
 .endproc
-
-
 
 .proc respawn_froggy ; store player idx in X to select which froggy gets killed, in 1 player mode this is not necessary
     lda players_amount
@@ -332,8 +341,29 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     lda froggy_state, x
     and #FROGGY_IS_MOVING
     beq skip_movement_update ; froggy is not moving
-
+    
+    ; store the direction state we will move in the Y register
     lda froggy_state, x
+    tay ; save the direction state in y
+    and #FROGGY_IS_RETURNING_FROM_COLLISION
+    beq @skip_direction_flip
+        ; if we are returning from a collision, move backwards until we are at the starting position from our jump
+        lda froggy_state, x
+        and #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
+        beq :+
+            eor #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT) ; flip the direction bits
+            tay ; save the flipped direction state in y
+        :
+
+        lda froggy_state, x
+        and #(FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN)
+        beq :+
+            eor #(FROGGY_DIRECTION_UP | FROGGY_DIRECTION_DOWN) ; flip the direction bits
+            tay ; save the flipped direction state in y
+        :
+    @skip_direction_flip:
+    
+    tya ; get the direction we are moving in that we saved in Y
     and #FROGGY_DIRECTION_UP
     beq :+
         lda froggy_y_pos, x ; get the previous pos
@@ -342,7 +372,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_y_pos, x ; save the new position
     :
     
-    lda froggy_state, x
+    tya ; get the direction we are moving in that we saved in Y
     and #FROGGY_DIRECTION_DOWN
     beq :+
         lda froggy_y_pos, x ; get the previous pos
@@ -351,7 +381,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_y_pos, x ; save the new position
     :
     
-    lda froggy_state, x
+    tya ; get the direction we are moving in that we saved in Y
     and #FROGGY_DIRECTION_LEFT
     beq :+
         lda froggy_x_pos, x ; get the previous pos
@@ -360,7 +390,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_x_pos, x ; save the new position
     :
     
-    lda froggy_state, x
+    tya ; get the direction we are moving in that we saved in Y
     and #FROGGY_DIRECTION_RIGHT
     beq :+
         lda froggy_x_pos, x ; get the previous pos
@@ -376,7 +406,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     cmp #FROGGY_JUMP_DISTANCE
     bcc :+
         lda froggy_state, x
-        and #<~FROGGY_IS_MOVING ; <~ means flip all bits at assembly time
+        and #<~(FROGGY_IS_MOVING | FROGGY_IS_RETURNING_FROM_COLLISION) ; <~ means flip all bits at assembly time
         sta froggy_state, x
     :
 
@@ -439,6 +469,12 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     ldx #0
     ldy #0
     froggy_look_loop:
+        lda #FROGGY_IS_RETURNING_FROM_COLLISION
+        and froggy_state, x
+        beq :+ 
+            jmp @end_look_this_player
+        :
+
         lda froggy_state, x
         and #FROGGY_DIRECTION_UP
         beq :+
@@ -446,7 +482,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
             set_froggy_sprite_slot BOTTOM_LEFT , 1, 0
             set_froggy_sprite_slot TOP_RIGHT   , 0, AFLAG_FLIP_X
             set_froggy_sprite_slot BOTTOM_RIGHT, 1, AFLAG_FLIP_X
-            jmp end_look_this_player
+            jmp @end_look_this_player
         :
 
         lda froggy_state, x
@@ -456,7 +492,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
             set_froggy_sprite_slot BOTTOM_LEFT , 0, AFLAG_FLIP_Y
             set_froggy_sprite_slot TOP_RIGHT   , 1, AFLAG_FLIP_X | AFLAG_FLIP_Y
             set_froggy_sprite_slot BOTTOM_RIGHT, 0, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            jmp end_look_this_player
+            jmp @end_look_this_player
         :
 
         lda froggy_state, x
@@ -466,7 +502,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
             set_froggy_sprite_slot BOTTOM_LEFT , 2, AFLAG_FLIP_X | AFLAG_FLIP_Y
             set_froggy_sprite_slot TOP_RIGHT   , 3, AFLAG_FLIP_X
             set_froggy_sprite_slot BOTTOM_RIGHT, 3, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            jmp end_look_this_player
+            jmp @end_look_this_player
         :
 
         lda froggy_state, x
@@ -476,10 +512,10 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
             set_froggy_sprite_slot BOTTOM_LEFT , 3, AFLAG_FLIP_Y
             set_froggy_sprite_slot TOP_RIGHT   , 2, 0
             set_froggy_sprite_slot BOTTOM_RIGHT, 2, AFLAG_FLIP_Y
-            jmp end_look_this_player
+            jmp @end_look_this_player
         :
         
-        end_look_this_player:
+        @end_look_this_player:
 
         tya
         clc
