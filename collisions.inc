@@ -1,21 +1,19 @@
 .segment "ZEROPAGE"
-square_x: .res 1
-square_y: .res 1
+square_x:    .res 1
+square_y:    .res 1
 
-square2_x: .res 1
-square2_y: .res 1
+square2_x:   .res 1
+square2_y:   .res 1
 
 square_size: .res 1
 
 .segment "CODE"
 
-SQUARE_SIZE = 16
-
 ; AABB routine adapted from "Classic Game Programming On the Nes"
 ; == Globals ==
-; square_x, square_y
-; square2_x, square2_y
-; square_size
+; square_x, square_y   - first object top left coords
+; square2_x, square2_y - second object top left coords
+; square_size          - size for both objects
 ; == Result ==
 ; check carry flag
 .proc aabb

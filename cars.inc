@@ -109,13 +109,10 @@ update_car:
 
 ; set X and Y registers to car position
 .proc check_froggy_collisions
-    FROGGY_PADDING = 2
-    FROGGY_SIZE = 16 - (FROGGY_PADDING * 2)
-
     stx square_x
     sty square_y
 
-    lda #FROGGY_SIZE
+    lda #FROGGY_HITBOX_SIZE
     sta square_size
 
     ldx #0
@@ -123,12 +120,12 @@ update_car:
 @check_froggy:
     lda froggy_x_pos, x
     clc
-    adc #FROGGY_PADDING
+    adc #FROGGY_HITBOX_PADDING 
     sta square2_x
 
     lda froggy_y_pos, x
     clc
-    adc #FROGGY_PADDING
+    adc #FROGGY_HITBOX_PADDING 
     sta square2_y
 
     jsr aabb

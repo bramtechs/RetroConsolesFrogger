@@ -1,6 +1,9 @@
 ; --- CONSTANTS --- 
 FROGGY_SPEED = 2 ; speed of froggy in pixels per frame 
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
+FROGGY_SIZE = 16 ; the size of the frog, 2x2 sprite
+FROGGY_HITBOX_PADDING = 2 ; hitbox is 2 pixels smaller on each side of the 16x16 sprite
+FROGGY_HITBOX_SIZE = 16 - 2 *  FROGGY_HITBOX_PADDING ; size = 16x16 sprite - 2 * the FROGGY_HITBOX_PADDING on both sides
 
 ; max and min postion that froggy can jump to on the screen (nes screen resolution is 256 x 240)
 FROGGY_MAX_Y_POS = 240 - 16 - 1
@@ -9,7 +12,7 @@ FROGGY_MAX_X_POS = 256 - 16
 FROGGY_MIN_X_POS = 0
 
 ; starting positions of froggy in 1 player mode
-FROGGY_START_POS_X = 112 ; in the middle of the screen
+FROGGY_START_POS_X = 112     ; in the middle of the screen
 FROGGY_START_POS_Y = 208 - 1 ; at the bottom of the screen
 
 ; starting positions of frogs in 2 player mode
@@ -19,7 +22,7 @@ FROGGY_START_POS_X_P2 = 176     ; in the third quarter of the screen
 FROGGY_START_POS_Y_P2 = 208 - 1 ; at the bottom of the screen
 
 ; --- FROGGY STATE FLAGS ---
-FROGGY_IS_MOVING     = %00000001 ; the is moving status bit
+FROGGY_IS_MOVING = %00000001 ; the is moving status bit
 
 ; the direction bits of the direction froggy is facing stored in froggy_state
 FROGGY_DIRECTION_UP    = %00000010
@@ -46,7 +49,9 @@ froggy_buffered_input:  .res 2 ; stores the direction of an input while froggy i
 froggy_state:           .res 2 ; bit 0   : is moving
                                ; bit 1-4 : direction moving 
                                ; bit 5-7 : unused for now
-froggy_input:           .res 1 ; the inputs that froggy uses to decide where to go (not specific per froggy)
+froggy_input:           .res 1 ; the inputs that froggy uses to decide where to go 
+                               ; gets checked right before updating the frog so 1 variable is enough for all frogs
+froggy_self:            .res 1 ; index of the frog currently being checked (cant store in x because cant compare x with y)
 
 .segment "OAM"
 oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
@@ -102,17 +107,128 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         txa
         pha
         jsr update_froggy
+        
         pla
         tax
-        
         inx
         cpx players_amount
         bne frogs_loop
 
+        ; after all players have updated position resolve collision between them
+        jsr resolve_collisions_frogs
+
     rts
 .endproc
 
-.proc update_froggy ; set x as froggy idx to select which froggy to update
+.proc resolve_collisions_frogs
+    ldx #0 ; frog index
+
+    @frog_loop:
+        ldy #0 ; the other frogs
+        stx froggy_self
+        
+        @other_frog_loop:
+            cpy froggy_self
+            beq @skip_other_frog ; if x == y skip, do not check collision against yourself
+                ; check frog y with frog x
+                lda #FROGGY_HITBOX_SIZE
+                sta square_size
+
+                lda froggy_x_pos, x
+                clc
+                adc #FROGGY_HITBOX_PADDING
+                sta square_x
+
+                lda froggy_y_pos, x
+                clc
+                adc #FROGGY_HITBOX_PADDING
+                sta square_y
+
+                lda froggy_x_pos, y
+                clc
+                adc #FROGGY_HITBOX_PADDING
+                sta square2_x
+
+                lda froggy_y_pos, y
+                clc
+                adc #FROGGY_HITBOX_PADDING
+                sta square2_y
+
+                jsr aabb ; result is in carry flag
+                bcc @skip_other_frog
+                
+                jsr is_frog_ahead ; checks if the other frog is in front of the direction I am facing
+                bcs @skip_other_frog
+
+                ; if he is ahead, then we jumped into him so we return to where we started jump
+                jsr return_start_of_jump
+                jmp @skip_frog ; froggy has found a collision no need to check other frogs 
+
+            @skip_other_frog:
+            iny
+            cpy players_amount
+            beq :+
+                jmp @other_frog_loop
+        :
+        @skip_frog:
+        inx
+        cpx players_amount
+        beq :+
+            jmp @frog_loop
+    :
+    rts
+.endproc
+
+.macro check_collision_direction      direction, axis_var, frog_idx_front, frog_idx_back
+    lda froggy_state, x
+    and #direction
+    beq :+ ; skip if not moving in this direction
+        lda axis_var, frog_idx_front
+        cmp axis_var, frog_idx_back ; first - last, C = 0 if frog_idx_front < frog_idx_back
+        rts
+    :
+.endmac
+
+.proc is_frog_ahead ;  result in carry, C = 0 frog was ahead, C = 1 frog not ahead
+    ; x is frog that caused collision, y is frog that got collided into
+    check_collision_direction FROGGY_DIRECTION_UP   , froggy_y_pos, y, x
+    check_collision_direction FROGGY_DIRECTION_DOWN , froggy_y_pos, x, y
+    check_collision_direction FROGGY_DIRECTION_LEFT , froggy_x_pos, y, x
+    check_collision_direction FROGGY_DIRECTION_RIGHT, froggy_x_pos, x, y
+    sec
+    rts
+.endproc
+
+.proc return_start_of_jump
+    ; let the frog move backwards as far as it already moved
+    lda #FROGGY_JUMP_DISTANCE
+    sec
+    sbc froggy_moved_this_jump, x
+    sta froggy_moved_this_jump, x
+
+    ; switch directions
+    ; first check if we are moving horizontal
+    lda #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
+    and froggy_state, x
+    cmp #0
+    beq :+ ; not moving horizontaly
+        lda froggy_state, x
+        eor #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT) ; flip the left and right direction bits
+        sta froggy_state, x
+    :
+
+    lda #(FROGGY_DIRECTION_UP| FROGGY_DIRECTION_DOWN)
+    and froggy_state, x
+    cmp #0
+    beq :+ ; not moving horizontaly
+        lda froggy_state, x
+        eor #(FROGGY_DIRECTION_UP| FROGGY_DIRECTION_DOWN) ; flip the up and down direction bits
+        sta froggy_state, x
+    :
+    rts
+.endproc
+
+.proc update_froggy
     lda froggy_state, x
     and #FROGGY_IS_MOVING
     bne froggy_moving   ; already moving, ignore buttons
@@ -131,9 +247,8 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_input
 
         froggy_input_done:
-       
-        
         jsr check_buttons_inputs
+
         jmp done_with_buttons ; skip checking for buffered inputs since this frame froggy was not moving
 
     froggy_moving:
@@ -147,7 +262,9 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     rts
 .endproc
 
-.proc respawn_froggy ; store player idx in X to select which froggy gets killed
+
+
+.proc respawn_froggy ; store player idx in X to select which froggy gets killed, in 1 player mode this is not necessary
     lda players_amount
     cmp #1 
     bne two_player_mode_respawn
