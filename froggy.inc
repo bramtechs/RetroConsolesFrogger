@@ -53,7 +53,7 @@ froggy_state:           .res 2 ; bit 0-3 : direction moving
                                ; 6-7     : unused for now
 froggy_input:           .res 1 ; the inputs that froggy uses to decide where to go 
                                ; gets checked right before updating the frog so 1 variable is enough for all frogs
-froggy_self:            .res 1 ; index of the frog currently being checked (cant store in x because cant compare x with y)
+froggy_self:            .res 1 ; index of the frog currently being checked in resolve_collisions_frogs (cant store in x because cant compare x with y)
 
 .segment "OAM"
 oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
@@ -142,6 +142,8 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
             cpy froggy_self
             beq @skip_other_frog ; if x == y skip, do not check collision against yourself
                 ; check frog y with frog x
+
+                ; setup parameters for aabb hittest
                 lda #FROGGY_HITBOX_SIZE
                 sta square_size
 
@@ -171,6 +173,19 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
                 jsr is_frog_ahead ; checks if the other frog is in front of the direction I am facing
                 bcs @skip_other_frog
 
+                lda froggy_state, y
+                and #FROGGY_IS_MOVING
+                beq @bounce ; bounce back if we collided with a non moving frog
+
+                ; check if we are coming from different directions and jumping to the same square 
+                ; the frog that has jumped further is allowed to continue the one with the shorter jump needs to bounce back
+                lda froggy_moved_this_jump, y ; y are the other frogs
+                cmp froggy_moved_this_jump, x ; x is the frog we are checking to bounce back
+                ; moved frog x - moved frog y >= 0 -> C = 0 
+                ; we only bounce back frog x if he jumped a shorter distance then frog y
+                bcc @skip_other_frog
+
+                @bounce:
                 ; if he is ahead, then we jumped into him so we return to where we started jump
                 jsr return_start_of_jump
                 jmp @skip_frog ; froggy has found a collision no need to check other frogs 
@@ -190,20 +205,20 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     rts
 .endproc
 
-.macro check_collision_direction      direction, axis_var, frog_idx_front, frog_idx_back
+.macro check_collision_direction      direction, axis_var, frog_idx_front, frog_idx_back ; front frog is frog that is closest to the origin
     lda froggy_state, x
     and #direction
     beq :+ ; skip if not moving in this direction
         lda axis_var, frog_idx_front
-        cmp axis_var, frog_idx_back ; first - last, C = 0 if frog_idx_front < frog_idx_back
+        cmp axis_var, frog_idx_back ; front - back, C = 0 if frog_idx_front < frog_idx_back
         rts
     :
 .endmac
 
 .proc is_frog_ahead ;  result in carry, C = 0 frog was ahead, C = 1 frog not ahead
     ; x is frog that caused collision, y is frog that got collided into
-    check_collision_direction FROGGY_DIRECTION_UP   , froggy_y_pos, y, x
-    check_collision_direction FROGGY_DIRECTION_DOWN , froggy_y_pos, x, y
+    check_collision_direction FROGGY_DIRECTION_UP   , froggy_y_pos, y, x ; when moving up the other frog(y) should be closer to the origin
+    check_collision_direction FROGGY_DIRECTION_DOWN , froggy_y_pos, x, y ; when moving down the frog that caused collsion should be closest to the origin
     check_collision_direction FROGGY_DIRECTION_LEFT , froggy_x_pos, y, x
     check_collision_direction FROGGY_DIRECTION_RIGHT, froggy_x_pos, x, y
     sec
@@ -211,32 +226,37 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .endproc
 
 .proc return_start_of_jump
-    ; let the frog move backwards as far as it already moved
-    lda #FROGGY_JUMP_DISTANCE
-    sec
-    sbc froggy_moved_this_jump, x
-    sta froggy_moved_this_jump, x
-
-    ; switch directions
-    ; first check if we are moving horizontal
-    lda #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
-    and froggy_state, x
-    cmp #0
-    beq :+ ; not moving horizontaly
-        lda froggy_state, x
-        ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
-        sta froggy_state, x
-    :
-
-    lda #(FROGGY_DIRECTION_UP| FROGGY_DIRECTION_DOWN)
-    and froggy_state, x
-    cmp #0
-    beq :+ ; not moving horizontaly
-        lda froggy_state, x
-        ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
-        sta froggy_state, x
-    :
+    lda froggy_state, x
+    ora #FROGGY_IS_RETURNING_FROM_COLLISION ; flip the is_returning_from_collision bit on
+    sta froggy_state, x
     rts
+    
+    ; ; let the frog move backwards as far as it already moved
+    ; lda #FROGGY_JUMP_DISTANCE
+    ; sec
+    ; sbc froggy_moved_this_jump, x
+    ; sta froggy_moved_this_jump, x
+
+    ; ; switch directions
+    ; ; first check if we are moving horizontal
+    ; lda #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
+    ; and froggy_state, x
+    ; cmp #0
+    ; beq :+ ; not moving horizontaly
+    ;     lda froggy_state, x
+    ;     ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
+    ;     sta froggy_state, x
+    ; :
+
+    ; lda #(FROGGY_DIRECTION_UP| FROGGY_DIRECTION_DOWN)
+    ; and froggy_state, x
+    ; cmp #0
+    ; beq :+ ; not moving horizontaly
+    ;     lda froggy_state, x
+    ;     ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
+    ;     sta froggy_state, x
+    ; :
+    ; rts
 .endproc
 
 .proc update_froggy
@@ -340,11 +360,12 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .proc update_position
     lda froggy_state, x
     and #FROGGY_IS_MOVING
-    beq skip_movement_update ; froggy is not moving
+    beq @skip_movement_update ; froggy is not moving
     
-    ; store the direction state we will move in the Y register
+    ; store the direction state we will move in the Y register (opposite when returning from a collision)
     lda froggy_state, x
-    tay ; save the direction state in y
+    tay ; save our direction state to y so we are not modifying our actual direction
+        ; when moving flipping our direction to move backwards
     and #FROGGY_IS_RETURNING_FROM_COLLISION
     beq @skip_direction_flip
         ; if we are returning from a collision, move backwards until we are at the starting position from our jump
@@ -399,18 +420,42 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_x_pos, x ; save the new position
     :
 
-    lda froggy_moved_this_jump, x
-    clc 
-    adc #FROGGY_SPEED
-    sta froggy_moved_this_jump, x
-    cmp #FROGGY_JUMP_DISTANCE
-    bcc :+
-        lda froggy_state, x
-        and #<~(FROGGY_IS_MOVING | FROGGY_IS_RETURNING_FROM_COLLISION) ; <~ means flip all bits at assembly time
-        sta froggy_state, x
-    :
 
-    skip_movement_update:
+    lda froggy_state, x
+    and #FROGGY_IS_RETURNING_FROM_COLLISION
+    bne @subtract_distance
+        ; add distance too froggy_moved_this_jump
+        lda froggy_moved_this_jump, x
+        clc 
+        adc #FROGGY_SPEED
+        sta froggy_moved_this_jump, x
+
+        cmp #FROGGY_JUMP_DISTANCE 
+        bne :+
+            ; if we completed the full jump turn of the state flags is_moving and returning_from_collision
+            lda froggy_state, x
+            and #<~(FROGGY_IS_MOVING | FROGGY_IS_RETURNING_FROM_COLLISION) ; <~ means flip all bits at assembly time
+            sta froggy_state, x
+        :
+        jmp @distance_done
+    @subtract_distance:
+        ; subtract distance too froggy_moved_this_jump because we are returnig from a collision and are moving backwards
+        lda froggy_moved_this_jump, x
+        sec
+        sbc #FROGGY_SPEED
+        sta froggy_moved_this_jump, x
+
+        cmp #0
+        bne :+
+            ; if the distance moved this jump is 0 this means we return to our original position
+            ; so we can turn of the state flags is_moving and returning_from_collision
+            lda froggy_state, x
+            and #<~(FROGGY_IS_MOVING | FROGGY_IS_RETURNING_FROM_COLLISION) ; <~ means flip all bits at assembly time
+            sta froggy_state, x
+        :
+    @distance_done:
+
+    @skip_movement_update:
     rts
 .endproc
 
