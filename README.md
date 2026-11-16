@@ -38,3 +38,4 @@
 ## Bram
 - [ ] Cars
 - [ ] Collision detection
+- [ ] do not interleave car state
