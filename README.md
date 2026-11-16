@@ -7,13 +7,15 @@
 - [ ] (optional) Scrolling
 - [ ] Player death animation
 - [ ] trying out 8x16 sprites because we will have to little with 64 sprites
+- [ ] Player jump animation 
 
 ## Jens
 - [x] Controller input
 - [x] Smooth player movement with input buffering
 - [x] Map boundaries for froggy (not being able to jump outside the screen)
 - [x] 2 Player Mode
-- [ ] Player jump animation
+- [ ] logs
+
 
 
 ## Oleg
