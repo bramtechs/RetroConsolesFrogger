@@ -1,3 +1,12 @@
+# Requirements
+- Quality
+- Sound
+- Score
+- Intro screen
+- Proper restart
+- Pausing
+- Presentation (15 min)
+
 # Tasks
 ## Unassigned
 - [ ] Main Menu (with 1 & 2 player selection)
