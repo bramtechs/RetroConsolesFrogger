@@ -4,7 +4,7 @@
 FAMISTUDIO_CFG_EXTERNAL       = 1
 FAMISTUDIO_CFG_DPCM_SUPPORT   = 0
 FAMISTUDIO_CFG_SFX_SUPPORT    = 1
-FAMISTUDIO_CFG_SFX_STREAMS    = 1 ; amount of sfx that can play at once
+FAMISTUDIO_CFG_SFX_STREAMS    = 2 ; amount of sfx that can play at once
 FAMISTUDIO_CFG_EQUALIZER      = 1
 FAMISTUDIO_USE_VOLUME_TRACK   = 1
 FAMISTUDIO_USE_PITCH_TRACK    = 1
@@ -22,6 +22,7 @@ FAMISTUDIO_USE_RELEASE_NOTES  = 1
 ; --- include engine, then sfx (order is important) ---
 .include "famistudio_ca65.s"
 .include "jump-sfx.s"
+.include "thud-sfx.s"
 
 ; --- sound effect numbers (position in the FamiStudio SFX export) ---
 SFX_JUMP = 0

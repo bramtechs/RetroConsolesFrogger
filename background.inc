@@ -14,14 +14,15 @@ TILE_RIVER_1 = $07
 COL_AMOUNT = 32
 ROW_AMOUNT = 30
 
-; Copy pastes the nametable pillar from left to right
 .proc init_background
+    ; Reset PPU write toggle, then point VRAM address at nametable 0
     lda PPU_STATUS
     lda #$20
     sta PPU_VRAM_ADDRESS2
     lda #$00
     sta PPU_VRAM_ADDRESS2
 
+    ; Loop which copy pastes the nametable pillar from left to right
     ldy #0
 rowloop:
 	lda background_rows, y
