@@ -21,11 +21,11 @@ FAMISTUDIO_USE_RELEASE_NOTES  = 1
 
 ; --- include engine, then sfx (order is important) ---
 .include "famistudio_ca65.s"
-.include "jump-sfx.s"
-.include "thud-sfx.s"
+.include "sfx.s"
 
 ; --- sound effect numbers (position in the FamiStudio SFX export) ---
 SFX_JUMP = 0
+SFX_BUMP = 1
 
 ;*****************************************************************
 ; sound_init - start the engine
@@ -66,6 +66,23 @@ SFX_JUMP = 0
 	pha
 
 	lda #SFX_JUMP
+	ldx #FAMISTUDIO_SFX_CH0
+	jsr famistudio_sfx_play
+
+	pla
+	tax
+	pla
+	tay
+	rts
+.endproc
+
+.proc play_bump_sfx
+	tya
+	pha
+	txa
+	pha
+
+	lda #SFX_BUMP
 	ldx #FAMISTUDIO_SFX_CH0
 	jsr famistudio_sfx_play
 
