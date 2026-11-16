@@ -12,7 +12,8 @@
 - [x] Controller input
 - [x] Smooth player movement with input buffering
 - [x] Map boundaries for froggy (not being able to jump outside the screen)
-- [ ] 2 Player Mode (bugs that remain: players can go through each other)
+- [x] 2 Player Mode
+- [ ] Player jump animation
 
 
 ## Oleg
@@ -21,6 +22,7 @@
 
 ## Julian
 - [ ] Sprite rendering
+- [ ] Main Menu & Game Over
 
 ## Bram
 - [ ] Cars
