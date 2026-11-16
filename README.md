@@ -1,3 +1,12 @@
+# Requirements
+- Quality
+- Sound
+- Score
+- Intro screen
+- Proper restart
+- Pausing
+- Presentation (15 min)
+
 # Tasks
 ## Unassigned
 - [ ] Main Menu (with 1 & 2 player selection)
@@ -7,13 +16,15 @@
 - [ ] (optional) Scrolling
 - [ ] Player death animation
 - [ ] trying out 8x16 sprites because we will have to little with 64 sprites
+- [ ] Player jump animation 
 
 ## Jens
 - [x] Controller input
 - [x] Smooth player movement with input buffering
 - [x] Map boundaries for froggy (not being able to jump outside the screen)
 - [x] 2 Player Mode
-- [ ] Player jump animation
+- [ ] logs
+
 
 
 ## Oleg
