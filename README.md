@@ -16,7 +16,6 @@
 - [ ] (optional) Scrolling
 - [ ] Player death animation
 - [ ] trying out 8x16 sprites because we will have to little with 64 sprites
-- [ ] Player jump animation
 - [ ] nests
 
 ## Jens
@@ -30,7 +29,8 @@
 
 ## Oleg
 - [x] Road background tiles
-- [ ] (Sound)
+- [x] Sound
+- [ ] Player jump animation
 
 ## Julian
 - [ ] Sprite rendering
