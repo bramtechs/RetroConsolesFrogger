@@ -192,11 +192,11 @@ wait_vblank2:
 	:
 	cmp #2 ; nmi_ready == 2 turns rendering off
 	bne cont_render
-		lda #%00000000
-		sta PPU_MASK
-		ldx #0
-		stx nmi_ready
-		jmp ppu_update_end
+	lda #%00000000
+	sta PPU_MASK
+	ldx #0
+	stx nmi_ready
+	jmp ppu_update_end
 cont_render:
 
 	; transfer sprite OAM data using DMA
@@ -309,6 +309,8 @@ textloop:
  	lda nmi_ready
  	cmp #0
  	bne mainloop
+
+	jsr draw_background
 
  	jsr poll_inputs ; read the gamepad buttons
 

@@ -21,7 +21,8 @@ FAMISTUDIO_USE_RELEASE_NOTES  = 1
 
 ; --- include engine, then sfx (order is important) ---
 .include "famistudio_ca65.s"
-.include "sfx.s"
+.include "jump-sfx.s"
+;.include "bump-sfx.s"
 
 ; --- sound effect numbers (position in the FamiStudio SFX export) ---
 SFX_JUMP = 0
