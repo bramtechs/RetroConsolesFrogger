@@ -13,12 +13,13 @@ LOG_SPEED_OFFSET = 1
 LOG_STARTING_POS_X_OFFSET = 2
 LOG_STARTING_POS_Y_OFFSET = 3
 
+LOG_OAM_OFFSET_PER_META_LOG = 16
 .segment "ZEROPAGE"
 logs_pos_x: .res NUMBER_OF_LOGS ; left most position of the log
 logs_pos_y: .res NUMBER_OF_LOGS ; top most position of the log
 
 .segment "OAM"
-oam_logs: .res (NUMBER_OF_LOGS)
+oam_logs: .res (NUMBER_OF_LOGS * 4) ; each log tile is a 2x2 sprite so 4 sprites per log tile
 
 .segment "CODE"
 
@@ -64,25 +65,44 @@ oam_logs: .res (NUMBER_OF_LOGS)
 
 .endproc
 
+.macro draw_log_tile        tile, x_offset, y_offset
+    lda #LOG_CHR_IDX ; get index in pattern table of log sprite
+    sta oam_logs + SPR_INDEX + 4 * tile, y
+
+    lda logs_pos_x, x
+    clc
+    adc #x_offset
+    sta oam_logs + SPR_X + 4 * tile, y
+
+    lda logs_pos_y, x
+    clc
+    adc #y_offset
+    sta oam_logs + SPR_Y + 4 * tile, y
+
+.endmacro
+
 .proc draw_logs
     LOG_CHR_IDX = 14
     
-    ldx #0 ; frog idx
-    ldy #0 ; oam offset to get to the right log
+    LOG_TOP_LEFT     = 0
+    LOG_TOP_RIGHT    = 1
+    LOG_BOTTOM_LEFT  = 2
+    LOG_BOTTOM_RIGHT = 3
+
+    ldx #0 ; log idx (larger logs are made up of 2x2 tile logs)
+    ldy #0 ; oam offset per log tile
     @log_draw_loop:
-        lda #LOG_CHR_IDX ; get index in pattern table of log sprite
-        sta oam_logs + SPR_INDEX, y
 
-        lda logs_pos_x, x
-        sta oam_logs + SPR_X, y
+        draw_log_tile LOG_TOP_LEFT    , 0, 0
+        draw_log_tile LOG_TOP_RIGHT   , 8, 0
+        draw_log_tile LOG_BOTTOM_LEFT , 0, 8
+        draw_log_tile LOG_BOTTOM_RIGHT, 8, 8
 
-        lda logs_pos_y, x
-        sta oam_logs + SPR_Y, y
+        tya
+        clc
+        adc #LOG_OAM_OFFSET_PER_META_LOG 
+        tay
 
-        iny
-        iny
-        iny
-        iny
         inx
         cpx #NUMBER_OF_LOGS
         bne @log_draw_loop
@@ -95,9 +115,9 @@ oam_logs: .res (NUMBER_OF_LOGS)
 
 log_state:
 .byte %00000001, %00000001, %00000001, %00000001, %00000001
-log_speed: 
+log_speed:
 .byte 2,         2,         2,         2,         2
 log_starting_pos_x:
-.byte 100,       150,       120,       80,       20
+.byte 100,       116,       132,       20,       36
 log_starting_pos_y:
-.byte 100,       100,       100,       100,       100
+.byte 80,        80,        80,        96,        96
