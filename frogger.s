@@ -12,6 +12,7 @@ oam: .res 0	; sprite OAM data
 .include "input.inc" 
 .include "froggy.inc"
 .include "cars.inc"
+.include "logs.inc"
 .include "background.inc"
 
 ;*****************************************************************
@@ -295,8 +296,10 @@ textloop:
 	sta players_amount 
 	
 	; place our car sprites on the screen
-	jsr init_cars
 	jsr init_frogs ; initialize the frog position and direction
+	jsr init_cars
+	jsr init_logs
+	
 
  	; get the screen to render
  	jsr ppu_update
@@ -315,6 +318,9 @@ textloop:
 	jsr update_cars ; move cars around
 	jsr draw_cars
 	
+	jsr update_logs ; move the logs
+	jsr draw_logs ; update OAM sprites of the logs
+
  	; ensure our changes are rendered
  	lda #1
  	sta nmi_ready

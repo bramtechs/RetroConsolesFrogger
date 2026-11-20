@@ -66,7 +66,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .proc init_frogs
     lda players_amount
     cmp #1
-    bne two_player_mode_init ; initialze frogs in their 2 player mode configuration
+    bne @two_player_mode_init ; initialze frogs in their 2 player mode configuration
         ; 1 player mode:
         ; set starting positions
         lda #FROGGY_START_POS_X
@@ -78,8 +78,8 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         lda #FROGGY_DIRECTION_UP
         sta froggy_state
 
-        jmp end_frogs_init
-    two_player_mode_init:
+        jmp @end_frogs_init
+    @two_player_mode_init:
         ; 2 player mode:
 
         lda #FROGGY_START_POS_X_P1
@@ -98,7 +98,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         sta froggy_state
         sta froggy_state, x
 
-    end_frogs_init:
+    @end_frogs_init:
     rts
 .endproc
 
@@ -141,53 +141,58 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         @other_frog_loop:
             cpy froggy_self
             beq @skip_other_frog ; if x == y skip, do not check collision against yourself
-                ; check frog y with frog x
 
-                ; setup parameters for aabb hittest
-                lda #FROGGY_HITBOX_SIZE
-                sta square_size
+            ; check frog y with frog x
 
-                lda froggy_x_pos, x
-                clc
-                adc #FROGGY_HITBOX_PADDING
-                sta square_x
+            ; setup parameters for aabb hittest
+            lda #FROGGY_HITBOX_SIZE
+            sta square_size
 
-                lda froggy_y_pos, x
-                clc
-                adc #FROGGY_HITBOX_PADDING
-                sta square_y
+            lda froggy_x_pos, x
+            clc
+            adc #FROGGY_HITBOX_PADDING
+            sta square_x
 
-                lda froggy_x_pos, y
-                clc
-                adc #FROGGY_HITBOX_PADDING
-                sta square2_x
+            lda froggy_y_pos, x
+            clc
+            adc #FROGGY_HITBOX_PADDING
+            sta square_y
 
-                lda froggy_y_pos, y
-                clc
-                adc #FROGGY_HITBOX_PADDING
-                sta square2_y
+            lda froggy_x_pos, y
+            clc
+            adc #FROGGY_HITBOX_PADDING
+            sta square2_x
 
-                jsr aabb ; result is in carry flag
-                bcc @skip_other_frog
-                
-                jsr is_frog_ahead ; checks if the other frog is in front of the direction I am facing
-                bcs @skip_other_frog
+            lda froggy_y_pos, y
+            clc
+            adc #FROGGY_HITBOX_PADDING
+            sta square2_y
 
-                lda froggy_state, y
-                and #FROGGY_IS_MOVING
-                beq @bounce ; bounce back if we collided with a non moving frog
+            jsr aabb ; result is in carry flag
+            bcc @skip_other_frog
+            
+            jsr is_frog_ahead ; checks if the other frog is in front of the direction I am facing
+            bcs @skip_other_frog
 
-                ; check if we are coming from different directions and jumping to the same square 
-                ; the frog that has jumped further is allowed to continue the one with the shorter jump needs to bounce back
-                lda froggy_moved_this_jump, y ; y are the other frogs
-                cmp froggy_moved_this_jump, x ; x is the frog we are checking to bounce back
-                ; moved frog x - moved frog y >= 0 -> C = 0 
-                ; we only bounce back frog x if he jumped a shorter distance then frog y
-                bcc @skip_other_frog
+            lda froggy_state, y
+            and #FROGGY_IS_MOVING
+            beq @bounce ; bounce back if we collided with a non moving frog
 
-                @bounce:
+            ; check if we are coming from different directions and jumping to the same square 
+            ; the frog that has jumped further is allowed to continue the one with the shorter jump needs to bounce back
+            lda froggy_moved_this_jump, y ; y are the other frogs
+            cmp froggy_moved_this_jump, x ; x is the frog we are checking to bounce back
+            ; moved frog x - moved frog y >= 0 -> C = 0 
+            ; we only bounce back frog x if he jumped a shorter distance then frog y
+            bcc @skip_other_frog
+
+            @bounce:
                 ; if he is ahead, then we jumped into him so we return to where we started jump
-                jsr return_start_of_jump
+                lda froggy_state, x
+                ora #FROGGY_IS_RETURNING_FROM_COLLISION ; flip the is_returning_from_collision bit on
+                sta froggy_state, x
+                jsr play_bump_sfx
+
                 jmp @skip_frog ; froggy has found a collision no need to check other frogs 
 
             @skip_other_frog:
@@ -226,37 +231,8 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .endproc
 
 .proc return_start_of_jump
-    lda froggy_state, x
-    ora #FROGGY_IS_RETURNING_FROM_COLLISION ; flip the is_returning_from_collision bit on
-    sta froggy_state, x
-    rts
     
-    ; ; let the frog move backwards as far as it already moved
-    ; lda #FROGGY_JUMP_DISTANCE
-    ; sec
-    ; sbc froggy_moved_this_jump, x
-    ; sta froggy_moved_this_jump, x
-
-    ; ; switch directions
-    ; ; first check if we are moving horizontal
-    ; lda #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
-    ; and froggy_state, x
-    ; cmp #0
-    ; beq :+ ; not moving horizontaly
-    ;     lda froggy_state, x
-    ;     ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
-    ;     sta froggy_state, x
-    ; :
-
-    ; lda #(FROGGY_DIRECTION_UP| FROGGY_DIRECTION_DOWN)
-    ; and froggy_state, x
-    ; cmp #0
-    ; beq :+ ; not moving horizontaly
-    ;     lda froggy_state, x
-    ;     ora #FROGGY_IS_RETURNING_FROM_COLLISION ; turn the return from collision bit on
-    ;     sta froggy_state, x
-    ; :
-    ; rts
+    rts
 .endproc
 
 .proc update_froggy
@@ -510,6 +486,12 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 .endmacro
 
 .proc update_sprite_directions
+    ; TODO: check if we can create an init for the tile_idx
+   
+    TOP_LEFT_FACING_UP_IDX       = 0
+    BOTTOM_LEFT_FACING_UP_IDX    = 1
+    TOP_LEFT_FACING_RIGHT_IDX    = 2
+    BOTTOM_LEFT_FACING_RIGHT_IDX = 3
 
     ldx #0
     ldy #0
@@ -523,40 +505,40 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         lda froggy_state, x
         and #FROGGY_DIRECTION_UP
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , 0, 0
-            set_froggy_sprite_slot BOTTOM_LEFT , 1, 0
-            set_froggy_sprite_slot TOP_RIGHT   , 0, AFLAG_FLIP_X
-            set_froggy_sprite_slot BOTTOM_RIGHT, 1, AFLAG_FLIP_X
+            set_froggy_sprite_slot TOP_LEFT    , TOP_LEFT_FACING_UP_IDX   , 0
+            set_froggy_sprite_slot BOTTOM_LEFT , BOTTOM_LEFT_FACING_UP_IDX, 0
+            set_froggy_sprite_slot TOP_RIGHT   , TOP_LEFT_FACING_UP_IDX   , AFLAG_FLIP_X
+            set_froggy_sprite_slot BOTTOM_RIGHT, BOTTOM_LEFT_FACING_UP_IDX, AFLAG_FLIP_X
             jmp @end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_DOWN
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , 1, AFLAG_FLIP_Y
-            set_froggy_sprite_slot BOTTOM_LEFT , 0, AFLAG_FLIP_Y
-            set_froggy_sprite_slot TOP_RIGHT   , 1, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            set_froggy_sprite_slot BOTTOM_RIGHT, 0, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_LEFT    , BOTTOM_LEFT_FACING_UP_IDX, AFLAG_FLIP_Y
+            set_froggy_sprite_slot BOTTOM_LEFT , TOP_LEFT_FACING_UP_IDX   , AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_RIGHT   , BOTTOM_LEFT_FACING_UP_IDX, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot BOTTOM_RIGHT, TOP_LEFT_FACING_UP_IDX   , AFLAG_FLIP_X | AFLAG_FLIP_Y
             jmp @end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_LEFT
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , 2, AFLAG_FLIP_X
-            set_froggy_sprite_slot BOTTOM_LEFT , 2, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            set_froggy_sprite_slot TOP_RIGHT   , 3, AFLAG_FLIP_X
-            set_froggy_sprite_slot BOTTOM_RIGHT, 3, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_LEFT    , TOP_LEFT_FACING_RIGHT_IDX   , AFLAG_FLIP_X
+            set_froggy_sprite_slot BOTTOM_LEFT , TOP_LEFT_FACING_RIGHT_IDX   , AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_RIGHT   , BOTTOM_LEFT_FACING_RIGHT_IDX, AFLAG_FLIP_X
+            set_froggy_sprite_slot BOTTOM_RIGHT, BOTTOM_LEFT_FACING_RIGHT_IDX, AFLAG_FLIP_X | AFLAG_FLIP_Y
             jmp @end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_RIGHT
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , 3, 0
-            set_froggy_sprite_slot BOTTOM_LEFT , 3, AFLAG_FLIP_Y
-            set_froggy_sprite_slot TOP_RIGHT   , 2, 0
-            set_froggy_sprite_slot BOTTOM_RIGHT, 2, AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_LEFT    , BOTTOM_LEFT_FACING_RIGHT_IDX, 0
+            set_froggy_sprite_slot BOTTOM_LEFT , BOTTOM_LEFT_FACING_RIGHT_IDX, AFLAG_FLIP_Y
+            set_froggy_sprite_slot TOP_RIGHT   , TOP_LEFT_FACING_RIGHT_IDX   , 0
+            set_froggy_sprite_slot BOTTOM_RIGHT, TOP_LEFT_FACING_RIGHT_IDX   , AFLAG_FLIP_Y
             jmp @end_look_this_player
         :
         
