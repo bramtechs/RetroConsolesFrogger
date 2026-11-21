@@ -199,6 +199,9 @@ wait_vblank2:
 	jmp ppu_update_end
 cont_render:
 
+	; upload animated river tiles (must happen during vblank, before scroll reset)
+	jsr nmi_draw_rivers
+
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -310,7 +313,7 @@ textloop:
  	cmp #0
  	bne mainloop
 
-	jsr draw_background
+	jsr update_river ; advance river animation (drawn in NMI)
 
  	jsr poll_inputs ; read the gamepad buttons
 
