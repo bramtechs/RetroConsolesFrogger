@@ -302,7 +302,6 @@ textloop:
 	jsr init_cars
 	jsr init_logs
 	
-
  	; get the screen to render
  	jsr ppu_update
 
