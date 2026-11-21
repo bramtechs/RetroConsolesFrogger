@@ -68,8 +68,7 @@ colloop:
     ; Reset vram write address
     lda PPU_STATUS
 
-    ; PPU_VRAM_ADDRESS2 is set to the row of the river
-    ; we will draw
+    ; PPU_VRAM_ADDRESS2 is set to the row of the river we will draw
     tya
     clc
     adc #$20
