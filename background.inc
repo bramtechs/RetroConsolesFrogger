@@ -7,11 +7,13 @@ RIVER_ROWS = 4
 
 .segment "ZEROPAGE"
 river_timer: .res 1 ; counts frames until the next tile swap
-river_tile: .res 1 ; tile the NMI writes to the river rows
-river_dirty: .res 1 ; 1 = NMI must upload the river rows this vblank
 
 .segment "BSS"
-river_row_frame: .res RIVER_ROWS
+river_row_offset: .res RIVER_ROWS
+river_row_active: .res 1
+
+.segment "RODATA"
+river_row_y: .byte 12, 13, 14, 15
 
 .segment "CODE"
 
@@ -52,7 +54,7 @@ colloop:
     ldy #0
     lda #0
 @next_row:
-    sta river_row_frame, Y
+    sta river_row_offset, Y
 
     clc
     adc #1
@@ -64,55 +66,75 @@ colloop:
 	rts
 .endproc
 
-.proc update_river
+.proc update_rivers
     inc river_timer
+
     lda river_timer
     cmp #RIVER_ANIM_SPEED
-    bne done
+    bne @done
 
     lda #0
     sta river_timer
 
-    ; toggle between TILE_RIVER_0 and TILE_RIVER_1
-    lda river_tile
-    eor #(TILE_RIVER_0 ^ TILE_RIVER_1)
-    sta river_tile
+    ldx river_row_active
+    inc river_row_offset, X
 
-    lda #1
-    sta river_dirty
-done:
+    cpx #RIVER_ROWS
+    bcs @done
+    ldx #0
+
+@done:
     rts
 .endproc
 
-.proc nmi_draw_rivers
+.proc nmi_draw_active_river
+    ldx river_row_active
+    ldy river_row_y, X
+
+    ; reset address latch
+    lda PPU_STATUS
+
+    ; high byte = $20 + (y >> 3)
+    tya
+    lsr
+    lsr
+    lsr
+    ora #$20
+    sta PPU_VRAM_ADDRESS2
+
+    ; low byte = (y << 5) & $FF
+    tya
+    asl
+    asl
+    asl
+    asl
+    asl
+    sta PPU_VRAM_ADDRESS2
+
+    lda river_row_offset, X
+    tay
+
+    ldx #0
+
+@next_col:
+    tya
+    lsr
+    bcs @even
+@uneven:
+    lda #TILE_RIVER_0
+    jmp @done
+@even:
+    lda #TILE_RIVER_1
+@done:
+    sta PPU_VRAM_IO
+
+    iny
+    inx
+    cpx #COL_AMOUNT
+    bcc @next_col
+
     rts
 .endproc
-
-;.proc nmi_draw_river
-;    lda river_dirty
-;    beq done
-;
-;    ; reset address latch, then point VRAM at the first river row
-;    ; (row y starts at $2000 + y * 32)
-;    lda PPU_STATUS
-;    lda #>($2000 + RIVER_FIRST_ROW * COL_AMOUNT)
-;    sta PPU_VRAM_ADDRESS2
-;    lda #<($2000 + RIVER_FIRST_ROW * COL_AMOUNT)
-;    sta PPU_VRAM_ADDRESS2
-;
-;    ; river rows are consecutive, so write them all in one run
-;    lda river_tile
-;    ldx #(RIVER_ROW_COUNT * COL_AMOUNT)
-;loop:
-;    sta PPU_VRAM_IO
-;    dex
-;    bne loop
-;
-;    lda #0
-;    sta river_dirty
-;done:
-;    rts
-;.endproc
 
 ; My beautiful nametable pillar
 .segment "RODATA"
@@ -125,10 +147,10 @@ background_rows:
     .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_ZERO
-    .byte TILE_RIVER_0
-    .byte TILE_RIVER_0
-    .byte TILE_RIVER_0
-    .byte TILE_RIVER_0
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
+    .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_PAVEMENT_TOP
