@@ -4,6 +4,7 @@ FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (
 FROGGY_SIZE = 16 ; the size of the frog, 2x2 sprite
 FROGGY_HITBOX_PADDING = 2 ; hitbox is 2 pixels smaller on each side of the 16x16 sprite
 FROGGY_HITBOX_SIZE = 16 - 2 *  FROGGY_HITBOX_PADDING ; size = 16x16 sprite - 2 * the FROGGY_HITBOX_PADDING on both sides
+FROGGY_JUMP_ANIMATION_OFFSET = 16 ; moves down one row in the spritesheet
 
 ; max and min postion that froggy can jump to on the screen (nes screen resolution is 256 x 240)
 FROGGY_MAX_Y_POS = 240 - 16 - 1
@@ -43,17 +44,18 @@ BOTTOM_RIGHT = 12
 OAM_OFFSET_BETWEEN_FROGS = 16
 
 .segment "ZEROPAGE"
-froggy_x_pos:           .res 2 ; x pos of froggy
-froggy_y_pos: 	        .res 2 ; y pos of froggy
-froggy_moved_this_jump: .res 2 ; the amount of pixels froggy moved since the start of the jump
-froggy_buffered_input:  .res 2 ; stores the direction of an input while froggy is still moving, 0 means no input was buffered
-froggy_state:           .res 2 ; bit 0-3 : direction moving
-                               ; bit 4   : is moving
-                               ; bit 5   : is returing from collision
-                               ; 6-7     : unused for now
-froggy_input:           .res 1 ; the inputs that froggy uses to decide where to go 
-                               ; gets checked right before updating the frog so 1 variable is enough for all frogs
-froggy_self:            .res 1 ; index of the frog currently being checked in resolve_collisions_frogs (cant store in x because cant compare x with y)
+froggy_x_pos:                  .res 2 ; x pos of froggy
+froggy_y_pos: 	               .res 2 ; y pos of froggy
+froggy_moved_this_jump:        .res 2 ; the amount of pixels froggy moved since the start of the jump
+froggy_buffered_input:         .res 2 ; stores the direction of an input while froggy is still moving, 0 means no input was buffered
+froggy_state:                  .res 2 ; bit 0-3 : direction moving
+                                      ; bit 4   : is moving
+                                      ; bit 5   : is returing from collision
+                                      ; 6-7     : unused for now
+froggy_input:                 .res 1 ; the inputs that froggy uses to decide where to go 
+                                     ; gets checked right before updating the frog so 1 variable is enough for all frogs
+froggy_self:                  .res 1 ; index of the frog currently being checked in resolve_collisions_frogs (cant store in x because cant compare x with y)
+froggy_spritesheet_offset:    .res 1 ; 0 when idle, FROGGY_JUMP_ANIMATION_OFFSET while jumping
 
 .segment "OAM"
 oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
@@ -479,6 +481,8 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 ; attribute = what sprite attributes to use (fliping etc)
 .macro set_froggy_sprite_slot      slot, tile_idx, attribute 
     lda #tile_idx
+    clc
+    adc froggy_spritesheet_offset      ; idle or jump pose
     sta oam_froggy + slot + SPR_INDEX, y
     txa            ; player index is the pallete
     ora #attribute ; add the flip bits
@@ -496,6 +500,18 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     ldx #0
     ldy #0
     froggy_look_loop:
+        ; Oleg's code; pick idle or jump pose for this frog
+        lda froggy_state, x
+        and #FROGGY_IS_MOVING
+        beq :+
+        lda #FROGGY_JUMP_ANIMATION_OFFSET
+        jmp :++
+        :
+            lda #0
+        :
+        sta froggy_spritesheet_offset
+
+        ; Jens' code
         lda #FROGGY_IS_RETURNING_FROM_COLLISION
         and froggy_state, x
         beq :+ 
