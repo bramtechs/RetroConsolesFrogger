@@ -192,12 +192,14 @@ wait_vblank2:
 	:
 	cmp #2 ; nmi_ready == 2 turns rendering off
 	bne cont_render
-		lda #%00000000
-		sta PPU_MASK
-		ldx #0
-		stx nmi_ready
-		jmp ppu_update_end
+	lda #%00000000
+	sta PPU_MASK
+	ldx #0
+	stx nmi_ready
+	jmp ppu_update_end
 cont_render:
+
+	jsr nmi_draw_active_river
 
 	; transfer sprite OAM data using DMA
 	ldx #0
@@ -300,7 +302,6 @@ textloop:
 	jsr init_cars
 	jsr init_logs
 	
-
  	; get the screen to render
  	jsr ppu_update
 
@@ -309,6 +310,8 @@ textloop:
  	lda nmi_ready
  	cmp #0
  	bne mainloop
+
+	jsr update_rivers ; advance river animation (drawn in NMI)
 
  	jsr poll_inputs ; read the gamepad buttons
 
