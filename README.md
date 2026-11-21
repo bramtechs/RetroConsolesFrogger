@@ -30,7 +30,8 @@
 ## Oleg
 - [x] Road background tiles
 - [x] Sound
-- [ ] Player jump animation
+- [x] Player jump animation
+- [ ] Car redraw and possibly animation
 
 ## Julian
 - [ ] Sprite rendering
