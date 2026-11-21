@@ -2,7 +2,7 @@ COL_AMOUNT = 32
 ROW_AMOUNT = 30
 
 ; River animation
-RIVER_ANIM_SPEED = 16 ; frames between tile swaps
+RIVER_ANIM_SPEED = 4 ; frames between tile swaps
 RIVER_ROWS = 4
 
 .segment "ZEROPAGE"
@@ -13,7 +13,7 @@ river_row_offset: .res RIVER_ROWS
 river_row_active: .res 1
 
 .segment "RODATA"
-river_row_y: .byte 12, 13, 14, 15
+river_row_y: .byte 10, 11, 12, 13
 
 .segment "CODE"
 
@@ -80,8 +80,16 @@ colloop:
     inc river_row_offset, X
 
     cpx #RIVER_ROWS
-    bcs @done
+    bcs @skip
     ldx #0
+
+@skip:
+    inc river_row_active
+    lda river_row_active
+    cmp #RIVER_ROWS
+    bcc @done
+    lda #0
+    sta river_row_active
 
 @done:
     rts
@@ -149,10 +157,10 @@ background_rows:
     .byte TILE_ZERO
     .byte TILE_ZERO
     .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
     .byte TILE_ROAD_NEUTRAL
