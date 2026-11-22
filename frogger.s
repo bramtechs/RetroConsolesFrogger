@@ -207,7 +207,7 @@ cont_render:
 	sta SPRITE_DMA
 
 	; transfer current palette to PPU
-	lda #%10001000 ; set horizontal nametable increment
+	lda #%10101000 ; set horizontal nametable increment
 	sta PPU_CONTROL 
 	lda PPU_STATUS
 	lda #$3F ; set PPU address to $3F00
@@ -224,7 +224,7 @@ loop:
 	jsr water_lane_nmi_upload
 
 	; reset PPU scroll and nametable at end of NMI
-	lda #%10001000
+	lda #%10101000
 	sta PPU_CONTROL
 	lda #0
 	sta PPU_VRAM_ADDRESS1
