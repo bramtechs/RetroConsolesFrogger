@@ -12,6 +12,7 @@ oam: .res 0	; sprite OAM data
 .include "input.inc" 
 .include "froggy.inc"
 .include "cars.inc"
+.include "water_lanes.inc"
 .include "logs.inc"
 .include "background.inc"
 
@@ -199,8 +200,6 @@ wait_vblank2:
 	jmp ppu_update_end
 cont_render:
 
-	jsr nmi_draw_active_river
-
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -221,6 +220,8 @@ loop:
 	inx
 	cpx #32
 	bcc loop
+
+	jsr water_lane_nmi_upload
 
 	; reset PPU scroll and nametable at end of NMI
 	lda #%10001000
@@ -311,7 +312,6 @@ textloop:
  	cmp #0
  	bne mainloop
 
-	jsr update_rivers ; advance river animation (drawn in NMI)
 
  	jsr poll_inputs ; read the gamepad buttons
 
@@ -321,8 +321,9 @@ textloop:
 	jsr update_cars ; move cars around
 	jsr draw_cars
 	
+	jsr update_rivers ; advance river animation (drawn in NMI)
 	jsr update_logs ; move the logs
-	jsr draw_logs ; update OAM sprites of the logs
+	jsr water_lane_update ; calculate the tiles that need to be stored at the river
 
  	; ensure our changes are rendered
  	lda #1

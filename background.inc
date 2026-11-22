@@ -6,7 +6,8 @@ RIVER_ANIM_SPEED = 4 ; frames between tile swaps
 RIVER_ROWS = 4
 
 .segment "ZEROPAGE"
-river_timer: .res 1 ; counts frames until the next tile swap
+river_timer: .res 1 ; counts frames until the next tile swapcla
+river_tile:  .res 1 
 
 .segment "BSS"
 river_row_offset: .res RIVER_ROWS
@@ -126,55 +127,78 @@ TILE_RIVER_1 = $07
     rts
 .endproc
 
-.proc nmi_draw_active_river
-    ;; === draw the tile itself ===
-    ldx river_row_active
-    ldy river_row_y, X
-
-    ; reset address latch
-    lda PPU_STATUS
-
-    ; high byte = $20 + (y >> 3)
-    tya
-    lsr
-    lsr
-    lsr
-    ora #$20
-    sta PPU_VRAM_ADDRESS2
-
-    ; low byte = (y << 5) & $FF
-    tya
-    asl
-    asl
-    asl
-    asl
-    asl
-    sta PPU_VRAM_ADDRESS2
-
-    lda river_row_offset, X
-    tay
-
-    ldx #0
-
-@next_col:
-    tya
-    lsr
-    bcs @even
-@uneven:
-    lda #TILE_RIVER_0
-    jmp @done
-@even:
-    lda #TILE_RIVER_1
-@done:
-    sta PPU_VRAM_IO
-
-    iny
-    inx
-    cpx #COL_AMOUNT
-    bcc @next_col
-
+.proc river_draw_lanes
+    ldx #0                      ; X = which row (0 .. RIVER_ROWS-1)
+    ldy #0                      ; Y = next cell of lane_rows (0 .. 127)
+    @row:
+        lda river_row_offset, x ; A = this row's animation offset
+        and #1                  ; keep only odd/even -> 0 or 1
+        ora #TILE_RIVER_0       ; $06 + 0 or 1 -> tile of the FIRST column
+        sta river_tile          ; remember it
+        @cell:
+            lda river_tile      ; A = tile for this column
+            sta lane_rows, y    ; put it on the board
+            eor #1              ; $06 <-> $07: next column uses the other tile
+            sta river_tile      ; remember it
+            iny                 ; next cell
+            tya                 ; A = cell number
+            and #31             ; becomes 0 when a new row of 32 cells starts
+            bne @cell           ; not at the end of the row -> next column
+        inx                     ; next row
+        cpx #RIVER_ROWS         ; done all rows?
+        bne @row                ; no -> repeat
     rts
 .endproc
+
+; .proc nmi_draw_active_river
+;     ;; === draw the tile itself ===
+;     ldx river_row_active
+;     ldy river_row_y, X
+
+;     ; reset address latch
+;     lda PPU_STATUS
+
+;     ; high byte = $20 + (y >> 3)
+;     tya
+;     lsr
+;     lsr
+;     lsr
+;     ora #$20
+;     sta PPU_VRAM_ADDRESS2
+
+;     ; low byte = (y << 5) & $FF
+;     tya
+;     asl
+;     asl
+;     asl
+;     asl
+;     asl
+;     sta PPU_VRAM_ADDRESS2
+
+;     lda river_row_offset, X
+;     tay
+
+;     ldx #0
+
+; @next_col:
+;     tya
+;     lsr
+;     bcs @even
+; @uneven:
+;     lda #TILE_RIVER_0
+;     jmp @done
+; @even:
+;     lda #TILE_RIVER_1
+; @done:
+;     sta PPU_VRAM_IO
+
+;     iny
+;     inx
+;     cpx #COL_AMOUNT
+;     bcc @next_col
+
+;     rts
+; .endproc
 
 ; My beautiful nametable pillar
 .segment "RODATA"
