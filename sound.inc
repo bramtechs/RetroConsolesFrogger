@@ -19,13 +19,17 @@ FAMISTUDIO_USE_RELEASE_NOTES  = 1
 .define FAMISTUDIO_CA65_RAM_SEGMENT  BSS
 .define FAMISTUDIO_CA65_CODE_SEGMENT CODE
 
-; --- include engine, then sfx (order is important) ---
+; --- include engine, then sfx, then music (order is important) ---
 .include "famistudio_ca65.s"
 .include "sfx.s"
+.include "music.s"
 
 ; --- sound effect numbers (position in the FamiStudio SFX export) ---
 SFX_JUMP = 0
 SFX_BUMP = 1
+
+; --- music numbers (position in the FamiStudio SFX export) ---
+MUSIC_MAIN = 0
 
 ;*****************************************************************
 ; sound_init - start the engine
@@ -34,8 +38,8 @@ SFX_BUMP = 1
 .segment "CODE"
 .proc sound_init
 	lda #0 ; 1 = NTSC, 0 = PAL
-	ldx #0 ; no music data
-	ldy #0
+	ldx #<music_data_frogger_music
+	ldy #>music_data_frogger_music
 	jsr famistudio_init
 
 	ldx #<sounds ; sound effect table from jump-sfx.s
@@ -85,6 +89,32 @@ SFX_BUMP = 1
 	lda #SFX_BUMP
 	ldx #FAMISTUDIO_SFX_CH0
 	jsr famistudio_sfx_play
+
+	pla
+	tax
+	pla
+	tay
+	rts
+.endproc
+
+;*****************************************************************
+; play_music - start a song
+; A = song number
+; A is changed; X and Y are saved and restored.
+;*****************************************************************
+.segment "ZEROPAGE"
+sound_temp: .res 1
+
+.segment "CODE"
+.proc play_music
+	sta sound_temp              ; remember the song number
+	tya
+	pha
+	txa
+	pha
+
+	lda sound_temp              ; get the song number back
+	jsr famistudio_music_play
 
 	pla
 	tax

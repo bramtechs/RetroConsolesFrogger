@@ -306,6 +306,10 @@ textloop:
  	; get the screen to render
  	jsr ppu_update
 
+	; start the background music
+	lda #MUSIC_MAIN
+	jsr play_music
+
  mainloop:
  	; skip updating if and change has not been drawn
  	lda nmi_ready
