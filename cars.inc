@@ -7,13 +7,22 @@
 
 SIZE_OF_CAR = 4
 SIZE_OF_SPRITE = 4
+SPRITES_PER_CAR = 2
+CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
+
 NUMBER_OF_CARS = 5
+
+CAR_LEFT_OFFSET = 0 * SIZE_OF_SPRITE
+CAR_RIGHT_OFFSET = 1 * SIZE_OF_SPRITE
+
+CHAR_CAR_FRONT = $0D
+CHAR_CAR_BACK = $0F
 
 .segment "ZEROPAGE"
 cars_state: .res SIZE_OF_CAR * NUMBER_OF_CARS
 
 .segment "OAM"
-oam_cars: .res NUMBER_OF_CARS * 4 * SIZE_OF_SPRITE
+oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 
 .segment "CODE"
 
@@ -146,10 +155,23 @@ update_car:
 ; ========================
 
 .proc draw_cars
+; Bother julian if draw code is fucked
+
     ldx #cars_state
     ldy #0
 
 @draw_car:
+    ; Update positions
+    lda $01, X; y-coord
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y
+
+    lda $00, X; x-coord
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_X, Y
+    clc
+    adc #8 ; Offset by 1 tile
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_X, Y
+
     lda 3, X; config flags
 
     clc
@@ -157,11 +179,31 @@ update_car:
 
     bcs @draw_facing_right
 @draw_facing_left:
-    jsr _draw_car_facing_left
-    jmp @after_drawing
+    ; Left sprite
+    lda #CHAR_CAR_FRONT
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    lda #0
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
+    ; Right sprite
+    lda #CHAR_CAR_BACK
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    lda #0
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
+
+    jmp @after_drawing
 @draw_facing_right:
-    jsr _draw_car_facing_right
+    ; Left sprite
+    lda #CHAR_CAR_BACK
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    lda #AFLAG_FLIP_X
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
+
+    ; Right sprite
+    lda #CHAR_CAR_FRONT
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    lda #AFLAG_FLIP_X
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
 @after_drawing:
     txa
@@ -171,146 +213,10 @@ update_car:
 
     tya
     clc
-    adc #(SIZE_OF_SPRITE * 4)
-    cmp #(NUMBER_OF_CARS * SIZE_OF_SPRITE * 4)
+    adc #CAR_OAM_SIZE
     tay
-    bcc @draw_car
-
-    rts
-.endproc
-
-.proc _draw_car_facing_left
-; --- TL -----
-    lda 1, X; y-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 0, Y
-
-    lda #$04; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 1, Y
-
-    lda #%00001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 2, Y
-
-    lda 0, X; x-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 3, Y
-; ------------
-
-; --- TR -----
-    lda 1, X; y-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 0, Y
-
-    lda #$05; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 1, Y
-
-    lda #%00001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 2, Y
-
-    lda 0, X; x-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 3, Y
-; ------------
-
-; --- BL -----
-    lda 1, X; y-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 0, Y
-
-    lda #$06; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 1, Y
-
-    lda #%00001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 2, Y
-
-    lda 0, X; x-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 3, Y
-; ------------
-
-; --- BR -----
-    lda 1, X; y-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 0, Y
-
-    lda #$07; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 1, Y
-
-    lda #%00001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 2, Y
-
-    lda 0, X; x-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 3, Y
-; ------------
-
-    rts
-.endproc
-
-.proc _draw_car_facing_right
-; --- TL -----
-    lda 1, X; y-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 0, Y
-
-    lda #$05; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 1, Y
-
-    lda #%01001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 2, Y
-
-    lda 0, X; x-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 0) + 3, Y
-; ------------
-
-; --- TR -----
-    lda 1, X; y-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 0, Y
-
-    lda #$04; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 1, Y
-
-    lda #%01001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 2, Y
-
-    lda 0, X; x-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 1) + 3, Y
-; ------------
-
-; --- BL -----
-    lda 1, X; y-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 0, Y
-
-    lda #$07; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 1, Y
-
-    lda #%01001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 2, Y
-
-    lda 0, X; x-coord
-    sta oam_cars + (SIZE_OF_SPRITE * 2) + 3, Y
-; ------------
-
-; --- BR -----
-    lda 1, X; y-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 0, Y
-
-    lda #$06; tile to use
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 1, Y
-
-    lda #%01001100; attributes
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 2, Y
-
-    lda 0, X; x-coord
-    clc
-    adc #8
-    sta oam_cars + (SIZE_OF_SPRITE * 3) + 3, Y
-; ------------
+    cmp #(NUMBER_OF_CARS * CAR_OAM_SIZE)
+    bne @draw_car
 
     rts
 .endproc

@@ -4,7 +4,7 @@ FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (
 FROGGY_SIZE = 16 ; the size of the frog, 2x2 sprite
 FROGGY_HITBOX_PADDING = 2 ; hitbox is 2 pixels smaller on each side of the 16x16 sprite
 FROGGY_HITBOX_SIZE = 16 - 2 *  FROGGY_HITBOX_PADDING ; size = 16x16 sprite - 2 * the FROGGY_HITBOX_PADDING on both sides
-FROGGY_JUMP_ANIMATION_OFFSET = 16 ; moves down one row in the spritesheet
+FROGGY_JUMP_ANIMATION_OFFSET = 6
 
 ; max and min postion that froggy can jump to on the screen (nes screen resolution is 256 x 240)
 FROGGY_MAX_Y_POS = 240 - 16 - 1
@@ -41,7 +41,10 @@ BOTTOM_LEFT  = 4
 TOP_RIGHT    = 8
 BOTTOM_RIGHT = 12
 
-OAM_OFFSET_BETWEEN_FROGS = 16
+FROGGY_LEFT_OFFSET = 0
+FROGGY_RIGHT_OFFSET = 4
+
+OAM_OFFSET_BETWEEN_FROGS = 8
 
 .segment "ZEROPAGE"
 froggy_x_pos:                  .res 2 ; x pos of froggy
@@ -447,21 +450,16 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
     ldy #0 ; oam offset of frogs
     froggy_position_draw_loop:
         ; store the the position values to the OAM
-        lda froggy_x_pos, x; first the two left most sprites
-        sta oam_froggy + TOP_LEFT    + SPR_X, y
-        sta oam_froggy + BOTTOM_LEFT + SPR_X, y
-        clc
-        adc #8 ; then the right most sprites which are 8 pixels to the right
-        sta oam_froggy + TOP_RIGHT    + SPR_X, y
-        sta oam_froggy + BOTTOM_RIGHT + SPR_X, y
 
-        lda froggy_y_pos, x ; first the top most sprites
-        sta oam_froggy + TOP_LEFT  + SPR_Y, y
-        sta oam_froggy + TOP_RIGHT + SPR_Y, y
+        lda froggy_x_pos, x ; get this froggy x pos
+        sta oam_froggy + FROGGY_LEFT_OFFSET  + SPR_X, y ; put into left sprite
         clc
-        adc #8 ; then the bottom most sprites which are 8 pixels to the bottom
-        sta oam_froggy + BOTTOM_LEFT  + SPR_Y, y
-        sta oam_froggy + BOTTOM_RIGHT + SPR_Y, y
+        adc #8 ; offset right sprite by 8 pixels
+        sta oam_froggy + FROGGY_RIGHT_OFFSET + SPR_X, y ; put into right sprite
+
+        lda froggy_y_pos, x ; get this froggy y pos
+        sta oam_froggy + FROGGY_LEFT_OFFSET  + SPR_Y, y ; put into left sprite
+        sta oam_froggy + FROGGY_RIGHT_OFFSET + SPR_Y, y ; put into right sprite
 
         ; go to the next froggy by updating the OAM offset and the player index
         tya
@@ -491,7 +489,11 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
 .proc update_sprite_directions
     ; TODO: check if we can create an init for the tile_idx
-   
+    
+    FACING_UP_IDX = $01
+    FACING_RIGHT_BOTTOM_IDX = $03
+    FACING_RIGHT_TOP_IDX = $05
+
     TOP_LEFT_FACING_UP_IDX       = 0
     BOTTOM_LEFT_FACING_UP_IDX    = 1
     TOP_LEFT_FACING_RIGHT_IDX    = 2
@@ -503,11 +505,9 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         ; Oleg's code; pick idle or jump pose for this frog
         lda froggy_state, x
         and #FROGGY_IS_MOVING
+
         beq :+
-        lda #FROGGY_JUMP_ANIMATION_OFFSET
-        jmp :++
-        :
-            lda #0
+            lda #FROGGY_JUMP_ANIMATION_OFFSET
         :
         sta froggy_spritesheet_offset
 
@@ -521,40 +521,36 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
         lda froggy_state, x
         and #FROGGY_DIRECTION_UP
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , TOP_LEFT_FACING_UP_IDX   , 0
-            set_froggy_sprite_slot BOTTOM_LEFT , BOTTOM_LEFT_FACING_UP_IDX, 0
-            set_froggy_sprite_slot TOP_RIGHT   , TOP_LEFT_FACING_UP_IDX   , AFLAG_FLIP_X
-            set_froggy_sprite_slot BOTTOM_RIGHT, BOTTOM_LEFT_FACING_UP_IDX, AFLAG_FLIP_X
+            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_UP_IDX, 0
+            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_UP_IDX, AFLAG_FLIP_X
+
             jmp @end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_DOWN
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , BOTTOM_LEFT_FACING_UP_IDX, AFLAG_FLIP_Y
-            set_froggy_sprite_slot BOTTOM_LEFT , TOP_LEFT_FACING_UP_IDX   , AFLAG_FLIP_Y
-            set_froggy_sprite_slot TOP_RIGHT   , BOTTOM_LEFT_FACING_UP_IDX, AFLAG_FLIP_X | AFLAG_FLIP_Y
-            set_froggy_sprite_slot BOTTOM_RIGHT, TOP_LEFT_FACING_UP_IDX   , AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_UP_IDX, AFLAG_FLIP_Y
+            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_UP_IDX, AFLAG_FLIP_Y | AFLAG_FLIP_X
+
             jmp @end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_LEFT
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , TOP_LEFT_FACING_RIGHT_IDX   , AFLAG_FLIP_X
-            set_froggy_sprite_slot BOTTOM_LEFT , TOP_LEFT_FACING_RIGHT_IDX   , AFLAG_FLIP_X | AFLAG_FLIP_Y
-            set_froggy_sprite_slot TOP_RIGHT   , BOTTOM_LEFT_FACING_RIGHT_IDX, AFLAG_FLIP_X
-            set_froggy_sprite_slot BOTTOM_RIGHT, BOTTOM_LEFT_FACING_RIGHT_IDX, AFLAG_FLIP_X | AFLAG_FLIP_Y
+            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_RIGHT_TOP_IDX,    AFLAG_FLIP_X
+            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_RIGHT_BOTTOM_IDX, AFLAG_FLIP_X
+            
             jmp @end_look_this_player
         :
 
         lda froggy_state, x
         and #FROGGY_DIRECTION_RIGHT
         beq :+
-            set_froggy_sprite_slot TOP_LEFT    , BOTTOM_LEFT_FACING_RIGHT_IDX, 0
-            set_froggy_sprite_slot BOTTOM_LEFT , BOTTOM_LEFT_FACING_RIGHT_IDX, AFLAG_FLIP_Y
-            set_froggy_sprite_slot TOP_RIGHT   , TOP_LEFT_FACING_RIGHT_IDX   , 0
-            set_froggy_sprite_slot BOTTOM_RIGHT, TOP_LEFT_FACING_RIGHT_IDX   , AFLAG_FLIP_Y
+            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_RIGHT_BOTTOM_IDX, 0
+            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_RIGHT_TOP_IDX,    0
+
             jmp @end_look_this_player
         :
         
@@ -562,7 +558,7 @@ oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
 
         tya
         clc
-        adc #16
+        adc #OAM_OFFSET_BETWEEN_FROGS
         tay
 
         inx
