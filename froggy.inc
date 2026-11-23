@@ -1,3 +1,5 @@
+.include "spritedefs.inc"
+
 ; --- CONSTANTS --- 
 FROGGY_SPEED = 2 ; speed of froggy in pixels per frame 
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
@@ -41,6 +43,8 @@ BOTTOM_LEFT  = 4
 TOP_RIGHT    = 8
 BOTTOM_RIGHT = 12
 
+SPRITES_PER_FROGGY = 2
+
 FROGGY_LEFT_OFFSET = 0
 FROGGY_RIGHT_OFFSET = 4
 
@@ -61,7 +65,7 @@ froggy_self:                  .res 1 ; index of the frog currently being checked
 froggy_spritesheet_offset:    .res 1 ; 0 when idle, FROGGY_JUMP_ANIMATION_OFFSET while jumping
 
 .segment "OAM"
-oam_froggy:    .res (4 * 4 * 2) ; 4 attribute bytes * 4 sprites * 2 frogs
+oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
 .segment "CODE"
 

@@ -4,9 +4,9 @@
 ; Byte 2: speed
 ; Byte 3: Config flags:
 ;         - bit 0: left 0 / right 1
+.include "spritedefs.inc"
 
 SIZE_OF_CAR = 4
-SIZE_OF_SPRITE = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
 
@@ -15,6 +15,7 @@ NUMBER_OF_CARS = 5
 CAR_LEFT_OFFSET = 0 * SIZE_OF_SPRITE
 CAR_RIGHT_OFFSET = 1 * SIZE_OF_SPRITE
 
+CAR_PALETTE_INDEX = 2
 CHAR_CAR_FRONT = $0D
 CHAR_CAR_BACK = $0F
 
@@ -182,13 +183,13 @@ update_car:
     ; Left sprite
     lda #CHAR_CAR_FRONT
     sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
-    lda #0
+    lda #CAR_PALETTE_INDEX
     sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
     ; Right sprite
     lda #CHAR_CAR_BACK
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
-    lda #0
+    lda #CAR_PALETTE_INDEX
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
     jmp @after_drawing
@@ -196,13 +197,13 @@ update_car:
     ; Left sprite
     lda #CHAR_CAR_BACK
     sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
-    lda #AFLAG_FLIP_X
+    lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
     sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
     ; Right sprite
     lda #CHAR_CAR_FRONT
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
-    lda #AFLAG_FLIP_X
+    lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
 @after_drawing:
