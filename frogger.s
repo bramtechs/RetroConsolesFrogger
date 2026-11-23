@@ -6,6 +6,7 @@
 oam: .res 0	; sprite OAM data
 ; check included files
 
+.include "rng.inc"
 .include "collisions.inc"
 .include "sprites.inc"
 .include "sound.inc"
@@ -273,6 +274,7 @@ paletteloop:
 	cpx #32
 	bcc paletteloop
 
+	jsr init_random
  	; clear 1st name table
  	jsr clear_nametable
 	jsr init_background

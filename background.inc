@@ -6,6 +6,9 @@ ATTR_ROW_AMOUNT = (ROW_AMOUNT + 3) / 4 ; 8, round up: last attribute row is half
 RIVER_ANIM_SPEED = 4 ; frames between tile swaps
 RIVER_ROWS = 4
 
+; Grass config
+GRASS_DETAIL_CHANCE = 40; X/255 chance
+
 .segment "ZEROPAGE"
 river_timer: .res 1 ; counts frames until the next tile swapcla
 river_tile:  .res 1 
@@ -20,17 +23,19 @@ river_row_y: .byte 10, 11, 12, 13
 .segment "CODE"
 
 ; Tile ID's
-TILE_ZERO = $00
-TILE_ROAD_NEUTRAL = $01
-TILE_ROAD_TOP = $02
-TILE_ROAD_BOTTOM = $03
-TILE_PAVEMENT_TOP = $04
-TILE_PAVEMENT_BOTTOM = $05
-TILE_RIVER_0 = $06
-TILE_RIVER_1 = $07
-TILE_GRASS_0 = $01; looks the same as road neutral, just needs different palette
-TILE_GRASS_1 = $08
-TILE_GRASS_2 = $09
+TILE_ZERO               = 0
+TILE_ROAD_NEUTRAL       = 1
+TILE_ROAD_TOP           = 2
+TILE_ROAD_BOTTOM        = 3
+TILE_PAVEMENT_TOP       = 4
+TILE_PAVEMENT_BOTTOM    = 5
+TILE_RIVER_0            = 6
+TILE_RIVER_1            = 7
+
+TILE_GRASS_ANY  = $FF; algorithm will pick a grass tile
+TILE_GRASS_0    = 1; looks the same as road neutral, just needs different palette
+TILE_GRASS_1    = 10; detail 1
+TILE_GRASS_2    = 11; detail 2 (flower)
 
 .proc init_background
     jsr copy_background_nametable
@@ -53,7 +58,7 @@ TILE_GRASS_2 = $09
 .endproc
 
 .proc copy_background_nametable
- ; Reset PPU write toggle, then point VRAM address at nametable 0
+    ; Reset PPU write toggle, then point VRAM address at nametable 0
     lda PPU_STATUS
 
     ; PPU_VRAM_ADDRESS2 is 16-bit so we set high and low bit
@@ -65,9 +70,25 @@ TILE_GRASS_2 = $09
     ; Loop which copy pastes the nametable pillar from left to right
     ldy #0
 @rowloop:
-	lda background_rows, Y
 	ldx #COL_AMOUNT
 @colloop:
+	lda background_rows, Y
+    cmp #TILE_GRASS_ANY
+    bne @write                  ; skip grass code if not grass
+
+    ; pick grass detail "randomly"
+    jsr next_random_byte        ; A becomes random byte
+    cmp #GRASS_DETAIL_CHANCE
+    bcs @plain_grass            ; A >= chance, no detail
+
+    lsr                         ; carry = bit 0 of the random byte
+    lda #TILE_GRASS_1
+    bcc @write
+    lda #TILE_GRASS_2
+    jmp @write
+@plain_grass:
+    lda #TILE_GRASS_0
+@write:
 	sta PPU_VRAM_IO
 	dex
 	bne @colloop
@@ -207,18 +228,18 @@ TILE_GRASS_2 = $09
 ; My beautiful nametable pillar
 .segment "RODATA"
 background_rows:
-    .byte TILE_GRASS_0; 0
-    .byte TILE_GRASS_0
-    .byte TILE_GRASS_0
-    .byte TILE_GRASS_0
+    .byte TILE_GRASS_ANY; 0
+    .byte TILE_GRASS_ANY
+    .byte TILE_GRASS_ANY
+    .byte TILE_GRASS_ANY
 
-    .byte TILE_GRASS_0; 1
-    .byte TILE_GRASS_0
-    .byte TILE_GRASS_0;
-    .byte TILE_GRASS_0
+    .byte TILE_GRASS_ANY; 1
+    .byte TILE_GRASS_ANY
+    .byte TILE_GRASS_ANY;
+    .byte TILE_GRASS_ANY
 
-    .byte TILE_GRASS_0; 2
-    .byte TILE_GRASS_0
+    .byte TILE_GRASS_ANY; 2
+    .byte TILE_GRASS_ANY
     .byte TILE_RIVER_0;
     .byte TILE_RIVER_0
 
@@ -242,8 +263,8 @@ background_rows:
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
 
-    .byte TILE_GRASS_0; 7
-    .byte TILE_GRASS_0
+    .byte TILE_GRASS_ANY; 7
+    .byte TILE_GRASS_ANY
 
 ; https://www.nesdev.org/wiki/PPU_attribute_tables
 ; 7654 3210
