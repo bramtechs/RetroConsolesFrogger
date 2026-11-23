@@ -25,8 +25,6 @@
 - [x] 2 Player Mode
 - [ ] logs
 
-
-
 ## Oleg
 - [x] Road background tiles
 - [x] Sound
@@ -42,4 +40,4 @@
 - [X] Cars
 - [X] Collision detection
 - [ ] do not interleave car state
-- [ ] Grass
+- [X] Grass
