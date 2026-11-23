@@ -274,7 +274,6 @@ paletteloop:
 	cpx #32
 	bcc paletteloop
 
-	jsr init_random
  	; clear 1st name table
  	jsr clear_nametable
 	jsr init_background
