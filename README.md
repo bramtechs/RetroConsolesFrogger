@@ -9,21 +9,18 @@
 
 # Tasks
 ## Unassigned
-- [ ] Main Menu (with 1 & 2 player selection)
-- [ ] Respawning
-- [ ] Death animation
-- [ ] Logs
+- [ ] (requirement) Proper restart
+- [ ] (requirement) Score
 - [ ] (optional) Scrolling
-- [ ] Player death animation
-- [ ] trying out 8x16 sprites because we will have to little with 64 sprites
-- [ ] nests
+- [ ] (optional) Player death animation
 
 ## Jens
 - [x] Controller input
 - [x] Smooth player movement with input buffering
 - [x] Map boundaries for froggy (not being able to jump outside the screen)
 - [x] 2 Player Mode
-- [ ] logs
+- [x] Logs
+- [ ] Player moves on logs
 
 ## Oleg
 - [x] Road background tiles
@@ -34,6 +31,7 @@
 
 ## Julian
 - [ ] Sprite rendering
+- [ ] 8x16 sprites
 - [ ] Main Menu & Game Over
 
 ## Bram
