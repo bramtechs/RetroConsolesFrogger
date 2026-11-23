@@ -238,7 +238,7 @@ loop:
 	stx nmi_ready
 ppu_update_end:
 
-	jsr sound_update
+	
 
 	; restore registers and return
 	pla
@@ -316,6 +316,7 @@ textloop:
  	cmp #0
  	bne mainloop
 
+	jsr sound_update
 
  	jsr poll_inputs ; read the gamepad buttons
 
