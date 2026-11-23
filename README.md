@@ -39,6 +39,7 @@
 - [ ] Main Menu & Game Over
 
 ## Bram
-- [ ] Cars
-- [ ] Collision detection
+- [X] Cars
+- [X] Collision detection
 - [ ] do not interleave car state
+- [ ] Grass

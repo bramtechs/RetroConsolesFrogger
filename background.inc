@@ -27,6 +27,8 @@ TILE_PAVEMENT_TOP = $04
 TILE_PAVEMENT_BOTTOM = $05
 TILE_RIVER_0 = $06
 TILE_RIVER_1 = $07
+TILE_GRASS_0 = $01; looks the same as road neutral, just needs different palette
+TILE_GRASS_1 = $08
 
 .proc init_background
     jsr copy_background_nametable
