@@ -6,6 +6,7 @@
 oam: .res 0	; sprite OAM data
 ; check included files
 
+.include "rng.inc"
 .include "collisions.inc"
 .include "sprites.inc"
 .include "sound.inc"

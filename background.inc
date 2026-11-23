@@ -1,9 +1,13 @@
 COL_AMOUNT = 32
 ROW_AMOUNT = 30
+ATTR_ROW_AMOUNT = (ROW_AMOUNT + 3) / 4 ; 8, round up: last attribute row is half-used
 
 ; River animation
 RIVER_ANIM_SPEED = 4 ; frames between tile swaps
 RIVER_ROWS = 4
+
+; Grass config
+GRASS_DETAIL_CHANCE = 60; X/255 chance
 
 .segment "ZEROPAGE"
 river_timer: .res 1 ; counts frames until the next tile swapcla
@@ -19,14 +23,19 @@ river_row_y: .byte 10, 11, 12, 13
 .segment "CODE"
 
 ; Tile ID's
-TILE_ZERO = $00
-TILE_ROAD_NEUTRAL = $01
-TILE_ROAD_TOP = $02
-TILE_ROAD_BOTTOM = $03
-TILE_PAVEMENT_TOP = $04
-TILE_PAVEMENT_BOTTOM = $05
-TILE_RIVER_0 = $06
-TILE_RIVER_1 = $07
+TILE_ZERO               = 0
+TILE_ROAD_NEUTRAL       = 1
+TILE_ROAD_TOP           = 2
+TILE_ROAD_BOTTOM        = 3
+TILE_PAVEMENT_TOP       = 4
+TILE_PAVEMENT_BOTTOM    = 5
+TILE_RIVER_0            = 6
+TILE_RIVER_1            = 7
+
+TILE_GRASS_ANY  = $FF; algorithm will pick a grass tile
+TILE_GRASS_0    = 1; looks the same as road neutral, just needs different palette
+TILE_GRASS_1    = 10; detail 1
+TILE_GRASS_2    = 11; detail 2 (flower)
 
 .proc init_background
     jsr copy_background_nametable
@@ -49,7 +58,7 @@ TILE_RIVER_1 = $07
 .endproc
 
 .proc copy_background_nametable
- ; Reset PPU write toggle, then point VRAM address at nametable 0
+    ; Reset PPU write toggle, then point VRAM address at nametable 0
     lda PPU_STATUS
 
     ; PPU_VRAM_ADDRESS2 is 16-bit so we set high and low bit
@@ -61,9 +70,25 @@ TILE_RIVER_1 = $07
     ; Loop which copy pastes the nametable pillar from left to right
     ldy #0
 @rowloop:
-	lda background_rows, Y
 	ldx #COL_AMOUNT
 @colloop:
+	lda background_rows, Y
+    cmp #TILE_GRASS_ANY
+    bne @write                  ; skip grass code if not grass
+
+    ; pick grass detail "randomly"
+    jsr next_random_byte        ; A becomes random byte
+    cmp #GRASS_DETAIL_CHANCE
+    bcs @plain_grass            ; A >= chance, no detail
+
+    lsr                         ; carry = bit 0 of the random byte
+    lda #TILE_GRASS_1
+    bcc @write
+    lda #TILE_GRASS_2
+    jmp @write
+@plain_grass:
+    lda #TILE_GRASS_0
+@write:
 	sta PPU_VRAM_IO
 	dex
 	bne @colloop
@@ -92,7 +117,7 @@ TILE_RIVER_1 = $07
 	dex
 	bne @colloop
 	iny
-	cpy #(ROW_AMOUNT / 4)
+	cpy #ATTR_ROW_AMOUNT
 	bne @rowloop
 
     rts
@@ -203,51 +228,56 @@ TILE_RIVER_1 = $07
 ; My beautiful nametable pillar
 .segment "RODATA"
 background_rows:
-    .byte TILE_ZERO; 0
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
+    .byte TILE_GRASS_ANY; 0
+    .byte TILE_GRASS_ANY
+    .byte TILE_GRASS_ANY
+    .byte TILE_GRASS_ANY
 
-    .byte TILE_ZERO; 2
-    .byte TILE_ZERO
-    .byte TILE_ZERO;
-    .byte TILE_ZERO
+    .byte TILE_GRASS_ANY; 1
+    .byte TILE_GRASS_ANY
+    .byte TILE_GRASS_ANY;
+    .byte TILE_GRASS_ANY
 
-    .byte TILE_ZERO; 3
-    .byte TILE_ZERO
+    .byte TILE_GRASS_ANY; 2
+    .byte TILE_GRASS_ANY
     .byte TILE_RIVER_0;
     .byte TILE_RIVER_0
 
-    .byte TILE_RIVER_0; 4
+    .byte TILE_RIVER_0; 3
     .byte TILE_RIVER_0
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
 
-    .byte TILE_ROAD_NEUTRAL; 5
+    .byte TILE_ROAD_NEUTRAL; 4
+    .byte TILE_ROAD_TOP
+    .byte TILE_ROAD_BOTTOM
+    .byte TILE_ROAD_TOP
+
+    .byte TILE_ROAD_BOTTOM; 5
     .byte TILE_ROAD_TOP
     .byte TILE_ROAD_BOTTOM
     .byte TILE_ROAD_TOP
 
     .byte TILE_ROAD_BOTTOM; 6
-    .byte TILE_ROAD_TOP
-    .byte TILE_ROAD_BOTTOM
-    .byte TILE_ROAD_TOP
-
-    .byte TILE_ROAD_BOTTOM; 7
     .byte TILE_ROAD_NEUTRAL
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
 
-    .byte TILE_ZERO; 8
-    .byte TILE_ZERO
+    .byte TILE_GRASS_ANY; 7
+    .byte TILE_GRASS_ANY
 
 ; https://www.nesdev.org/wiki/PPU_attribute_tables
+; 7654 3210
+; |||| ||++- Color bits 3-2 for top left quadrant of this byte
+; |||| ++--- Color bits 3-2 for top right quadrant of this byte
+; ||++------ Color bits 3-2 for bottom left quadrant of this byte
+; ++-------- Color bits 3-2 for bottom right quadrant of this byte
 background_attribs:
-    .byte %00000000; 0
-    .byte %00000000; 1
-    .byte %01010000; 2 (tile rows 10-11 = river, bottom half)
+    .byte %10101010; 0
+    .byte %10101010; 1
+    .byte %01011010; 2 (tile rows 10-11 = river, bottom half)
     .byte %00000101; 3 (tile rows 12-13 = river, top half)
     .byte %00000000; 4
     .byte %00000000; 5
     .byte %00000000; 6
-    .byte %00000000; 7
+    .byte %10101010; 7
