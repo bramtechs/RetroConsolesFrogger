@@ -7,7 +7,7 @@ RIVER_ANIM_SPEED = 4 ; frames between tile swaps
 RIVER_ROWS = 4
 
 ; Grass config
-GRASS_DETAIL_CHANCE = 40; X/255 chance
+GRASS_DETAIL_CHANCE = 60; X/255 chance
 
 .segment "ZEROPAGE"
 river_timer: .res 1 ; counts frames until the next tile swapcla
