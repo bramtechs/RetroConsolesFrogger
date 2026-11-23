@@ -31,7 +31,8 @@
 - [x] Road background tiles
 - [x] Sound
 - [x] Player jump animation
-- [ ] Car redraw and possibly animation
+- [ ] Pause
+- [ ] Nests
 
 ## Julian
 - [ ] Sprite rendering
