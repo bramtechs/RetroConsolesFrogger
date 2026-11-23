@@ -76,7 +76,7 @@ INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
 
 nmi_ready:			.res 1 ; set to 1 to push a PPU frame update, 
 					  	   ;        2 to turn rendering off next NMI
-
+paused:             .res 1 ; 0 = running, 1 = paused
 ;*****************************************************************
 ; Remainder of normal RAM area
 ;*****************************************************************
@@ -319,6 +319,23 @@ textloop:
 	jsr sound_update
 
  	jsr poll_inputs ; read the gamepad buttons
+
+	; toggle pause when either player presses start
+	lda buttons_pressed
+	ora buttons_pressed+1
+	and #PAD_START
+	beq no_toggle
+		lda paused
+		eor #1
+		sta paused
+		jsr famistudio_music_pause
+	no_toggle:
+		lda paused
+		beq not_paused
+			lda #1
+			sta nmi_ready
+			jmp mainloop
+	not_paused:
 
 	jsr update_frogs; update position and direction of all frogs
 	jsr draw_frogs ; update OAM sprites of froggy
