@@ -1,5 +1,6 @@
 COL_AMOUNT = 32
 ROW_AMOUNT = 30
+ATTR_ROW_AMOUNT = (ROW_AMOUNT + 3) / 4 ; 8, round up: last attribute row is half-used
 
 ; River animation
 RIVER_ANIM_SPEED = 4 ; frames between tile swaps
@@ -29,6 +30,7 @@ TILE_RIVER_0 = $06
 TILE_RIVER_1 = $07
 TILE_GRASS_0 = $01; looks the same as road neutral, just needs different palette
 TILE_GRASS_1 = $08
+TILE_GRASS_2 = $09
 
 .proc init_background
     jsr copy_background_nametable
@@ -94,7 +96,7 @@ TILE_GRASS_1 = $08
 	dex
 	bne @colloop
 	iny
-	cpy #(ROW_AMOUNT / 4)
+	cpy #ATTR_ROW_AMOUNT
 	bne @rowloop
 
     rts
@@ -205,51 +207,56 @@ TILE_GRASS_1 = $08
 ; My beautiful nametable pillar
 .segment "RODATA"
 background_rows:
-    .byte TILE_ZERO; 0
-    .byte TILE_ZERO
-    .byte TILE_ZERO
-    .byte TILE_ZERO
+    .byte TILE_GRASS_0; 0
+    .byte TILE_GRASS_0
+    .byte TILE_GRASS_0
+    .byte TILE_GRASS_0
 
-    .byte TILE_ZERO; 2
-    .byte TILE_ZERO
-    .byte TILE_ZERO;
-    .byte TILE_ZERO
+    .byte TILE_GRASS_0; 1
+    .byte TILE_GRASS_0
+    .byte TILE_GRASS_0;
+    .byte TILE_GRASS_0
 
-    .byte TILE_ZERO; 3
-    .byte TILE_ZERO
+    .byte TILE_GRASS_0; 2
+    .byte TILE_GRASS_0
     .byte TILE_RIVER_0;
     .byte TILE_RIVER_0
 
-    .byte TILE_RIVER_0; 4
+    .byte TILE_RIVER_0; 3
     .byte TILE_RIVER_0
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
 
-    .byte TILE_ROAD_NEUTRAL; 5
+    .byte TILE_ROAD_NEUTRAL; 4
+    .byte TILE_ROAD_TOP
+    .byte TILE_ROAD_BOTTOM
+    .byte TILE_ROAD_TOP
+
+    .byte TILE_ROAD_BOTTOM; 5
     .byte TILE_ROAD_TOP
     .byte TILE_ROAD_BOTTOM
     .byte TILE_ROAD_TOP
 
     .byte TILE_ROAD_BOTTOM; 6
-    .byte TILE_ROAD_TOP
-    .byte TILE_ROAD_BOTTOM
-    .byte TILE_ROAD_TOP
-
-    .byte TILE_ROAD_BOTTOM; 7
     .byte TILE_ROAD_NEUTRAL
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
 
-    .byte TILE_ZERO; 8
-    .byte TILE_ZERO
+    .byte TILE_GRASS_0; 7
+    .byte TILE_GRASS_0
 
 ; https://www.nesdev.org/wiki/PPU_attribute_tables
+; 7654 3210
+; |||| ||++- Color bits 3-2 for top left quadrant of this byte
+; |||| ++--- Color bits 3-2 for top right quadrant of this byte
+; ||++------ Color bits 3-2 for bottom left quadrant of this byte
+; ++-------- Color bits 3-2 for bottom right quadrant of this byte
 background_attribs:
-    .byte %00000000; 0
-    .byte %00000000; 1
-    .byte %01010000; 2 (tile rows 10-11 = river, bottom half)
+    .byte %10101010; 0
+    .byte %10101010; 1
+    .byte %01011010; 2 (tile rows 10-11 = river, bottom half)
     .byte %00000101; 3 (tile rows 12-13 = river, top half)
     .byte %00000000; 4
     .byte %00000000; 5
     .byte %00000000; 6
-    .byte %00000000; 7
+    .byte %10101010; 7
