@@ -8,12 +8,14 @@ LANE_COUNT     = 2 ; the amount of lanes in which logs moves
 LANE0_ROW      = 10 ; y = 80
 LANE1_ROW      = 12 ; y = 96
 
+TILES_PER_ROW = 32
 
 .segment "BSS"
 ; per lane: 32 tiles of the top row, then 32 tiles of the bottom row
-lane_rows:   .res LANE_COUNT * 2 * 32 ; stores which tile to use
+water_lane_rows:   .res LANE_COUNT * 2 * 32 ; stores which tile to use
 
 .segment "CODE"
+
 ; Main loop, every frame, after update_rivers and update_logs.
 .proc water_lane_update
     jsr river_draw_lanes ; fill the lanes with animated water
@@ -22,24 +24,43 @@ lane_rows:   .res LANE_COUNT * 2 * 32 ; stores which tile to use
 .endproc
 
 
-.macro upload_row       row_index, ppu_addr
+.macro upload_row       row_index, ppu_address
     bit PPU_STATUS ; reset the PPU address latch
-    lda #>(ppu_addr) ; high byte of the nametable address
+    lda #>(ppu_address) ; high byte of the nametable address
     sta PPU_VRAM_ADDRESS2
-    lda #<(ppu_addr)                ; low byte of the nametable address
+    lda #<(ppu_address) ; low byte of the nametable address
     sta PPU_VRAM_ADDRESS2
-    .repeat 32, i                   ; 32 times, one line of code per tile
-        lda lane_rows + (row_index) * 32 + i    ; read tile i of the row
-        sta PPU_VRAM_IO                         ; write it to the nametable
+
+    ; assembler repeat version upload, faster
+    ; 32 magic number is TILES_PER_ROW, doesnt compile if i use that tho
+    .repeat 32, i ; for each tile in the row upload it 
+        lda water_lane_rows + (row_index * TILES_PER_ROW) + i ; read tile i of the row
+        sta PPU_VRAM_IO ; write it to the nametable (auto increments)
     .endrepeat
+
+    ; loop version upload, slower (uses , x addressing)
+    ; ldx #0
+    ; :
+    ;     lda water_lane_rows + (row_index) * TILES_PER_ROW, x ; get the correct tile
+    ;     sta PPU_VRAM_IO ; write to nametable (auto increments)
+
+    ;     inx
+    ;     cpx #TILES_PER_ROW
+    ;     bne :-
 .endmacro
 
-; NMI only. Call it after the OAM DMA, on frames your ready flag allows,
-; then reset the scroll like you already do.
+; possible optimalization if this would become too slow when adding river:
+; upload only certain rows each frame
 .proc water_lane_nmi_upload
-    upload_row 0, ($2000 + (LANE0_ROW)     * 32) ; lane 0 top
-    upload_row 1, ($2000 + (LANE0_ROW + 1) * 32) ; lane 0 bottom
-    upload_row 2, ($2000 + (LANE1_ROW)     * 32) ; lane 1 top
-    upload_row 3, ($2000 + (LANE1_ROW + 1) * 32) ; lane 1 bottom
+    ; each lane is made up of two tile rows
+    
+    ; first lane
+    upload_row 0, ($2000 + (LANE0_ROW)     * TILES_PER_ROW) ; lane 0 top
+    upload_row 1, ($2000 + (LANE0_ROW + 1) * TILES_PER_ROW) ; lane 0 bottom
+
+    ;second lane
+    upload_row 2, ($2000 + (LANE1_ROW)     * TILES_PER_ROW) ; lane 1 top
+    upload_row 3, ($2000 + (LANE1_ROW + 1) * TILES_PER_ROW) ; lane 1 bottom
+
     rts
 .endproc
