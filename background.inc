@@ -152,6 +152,7 @@ TILE_GRASS_2    = 11; detail 2 (flower)
     rts
 .endproc
 
+; TODO: jens rewrite function
 .proc river_draw_lanes
     ldx #0                      ; X = which row (0 .. RIVER_ROWS-1)
     ldy #0                      ; Y = next cell of lane_rows (0 .. 127)
@@ -162,7 +163,7 @@ TILE_GRASS_2    = 11; detail 2 (flower)
         sta river_tile          ; remember it
         @cell:
             lda river_tile      ; A = tile for this column
-            sta lane_rows, y    ; put it on the board
+            sta water_lane_rows, y    ; put it on the board
             eor #1              ; $06 <-> $07: next column uses the other tile
             sta river_tile      ; remember it
             iny                 ; next cell

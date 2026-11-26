@@ -1,4 +1,4 @@
-NUMBER_OF_LOGS = 5
+NUMBER_OF_LOGS = 4
 
 
 LOG_DIRECTION_STATE = %00000001   ; bit 1 set = right, bit 1 clear = left
@@ -83,14 +83,14 @@ body_count:   .res 1
     adc log_offset
     tay
     lda tile_top
-    sta lane_rows, y
+    sta water_lane_rows, y
 
     tya
     clc
     adc #32                     ; bottom row is the next 32 bytes
     tay
     lda tile_bottom
-    sta lane_rows, y
+    sta water_lane_rows, y
     rts
 .endproc
 
@@ -204,14 +204,14 @@ body_count:   .res 1
 log_state:
 .byte %00000001, %00000001, %00000001, %00000001, %00000001
 log_speed:
-.byte 1,         1,         1,         2,         2
+.byte 1,         1,         1,                 2
 log_starting_pos_x:
-.byte 8,         88,        168,       40,        140
+.byte 8,         88,        168,               140
 log_starting_pos_y:                       ; must equal lane nametable row * 8
-.byte 80,        80,        80,        96,        96
+.byte 80,        80,        80,                96
 
 log_units:                                ; length in 16px units, minimum 2
-.byte 3,         3,         3,         2,         2
+.byte 3,         3,         2,                  12
 log_lane_offset:                             ; lane index * 64 (offset into lane_rows)
-.byte 0,         0,         0,         64,        64
+.byte 0,         0,         0,                 64
 
