@@ -1,4 +1,4 @@
-NUMBER_OF_LOGS = 3
+NUMBER_OF_LOGS = 7
 
 
 LOG_DIRECTION_STATE = %00000001   ; bit 1 set = right, bit 1 clear = left
@@ -114,10 +114,11 @@ body_count:   .res 1
 .endmacro
 
 .proc draw_logs
-    ldx #0                      ; log index
+    ldx #0 ; log index
     @log_loop:
         
         ; get the log_shift, this is the amount of pixels the log is shifted along a single tile
+        ; the same as modulus 8
         lda logs_pos_x, x
         and #%00000111
         sta log_shift
@@ -201,22 +202,24 @@ body_count:   .res 1
     rts
 .endproc
 
-.segment "RODATA"
+.segment "RODATA" 
+; --- data for the logs ---
+
 ; state bit 0: 0 = move left, 1 = move right
 log_state:
-.byte %00000000, %00000000, %00000001
+.byte %00000000, %00000000, %00000001, %00000001, %00000000, %00000000, %00000001
 
 log_speed:
-.byte 1, 1, 1
+.byte 1, 1, 1, 1, 1, 1, 1
 
 log_starting_pos_x:
-.byte 8 ,88, 168
+.byte 8 ,88, 168, 58, 123, 67, 42
 
 log_starting_pos_y: ; must equal lane nametable row * 8
-.byte 80 ,80 ,96
+.byte 48 ,48 ,64, 64, 80, 80, 96
 
 log_lane_offset: ; lane index * 64 (offset into lane_rows, must be multiple of 64)
-.byte 0, 0, 64
+.byte 0, 0, 64, 64, 128, 128, 192
 
 log_units: ; length in 16px units, minimum 2
-.byte 3, 3, 2
+.byte 3, 3, 2, 3, 4, 2, 5
