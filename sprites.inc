@@ -57,13 +57,13 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 .segment "RODATA"
 default_palette:
 ; Backgrounds
-pal_tile_0: .byte $0F,$2D,$27,$3D ; 0 (road tiles)
+pal_tile_0: .byte $0F,$2D,$28,$3D ; 0 (road tiles)
 pal_tile_1: .byte $0F,$21,$11,$17 ; 1 (river & log)
 pal_tile_2: .byte $0F,$09,$19,$16 ; 2 (grass)
 pal_tile_3: .byte $0F,$00,$10,$30 ; 
 
 ; Sprites
 pal_sprite_0: .byte $0F,$1A,$2A,$2B ; 0 (froggy player 1)
-pal_sprite_1: .byte $0F,$12,$21,$34 ; 1 (froggy player 2)
+pal_sprite_1: .byte $0F,$17,$27,$34 ; 1 (froggy player 2)
 pal_sprite_2: .byte $0F,$37,$16,$3D ; 2 (cars)
 pal_sprite_3: .byte $0F,$12,$22,$32 ; 
