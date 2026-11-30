@@ -13,6 +13,7 @@
 - [ ] (requirement) Score
 - [ ] (optional) Scrolling
 - [ ] (optional) Player death animation
+- [ ] static obstacles like fire hydrants or smth
 
 ## small fixes that need to happen
 - [ ] flower sprite groter
