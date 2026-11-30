@@ -236,7 +236,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
             lda froggy_x_pos, y
             clc
             adc #FROGGY_HITBOX_PADDING
-            sta box_x
+            sta box2_x
 
             lda froggy_y_pos, y
             clc
