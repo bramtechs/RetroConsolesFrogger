@@ -3,8 +3,6 @@
 ;*****************************************************************
 
 .segment "OAM"
-oam: .res 0	; sprite OAM data
-; check included files
 
 .include "rng.inc"
 .include "collisions.inc"
@@ -150,16 +148,8 @@ clear_ram:
 	bne clear_ram
 
 	; place all sprites offscreen at Y=255
-	lda #255
-	ldx #0
-clear_oam:
-	sta oam,x
-	inx
-	inx
-	inx
-	inx
-	bne clear_oam
-
+	jsr init_oam
+	
 ; wait for second vBlank
 wait_vblank2:
 	bit PPU_STATUS
@@ -201,11 +191,7 @@ wait_vblank2:
 	jmp ppu_update_end
 cont_render:
 
-	; transfer sprite OAM data using DMA
-	ldx #0
-	stx PPU_SPRRAM_ADDRESS
-	lda #>oam
-	sta SPRITE_DMA
+	jsr transfer_oam
 
 	; transfer current palette to PPU
 	lda #%10101000 ; set horizontal nametable increment
@@ -238,8 +224,6 @@ loop:
 	ldx #0
 	stx nmi_ready
 ppu_update_end:
-
-	
 
 	; restore registers and return
 	pla
@@ -382,6 +366,8 @@ textloop:
  		bne loop
  	rts
  .endproc
+
+.segment "RODATA"
 
 welcome_txt:
 .byte 'F','R','O','G', 'G', 'Y', ' ', 'T','H','E', " ", "F", "R", "O", "G", 0
