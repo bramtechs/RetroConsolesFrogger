@@ -1,6 +1,6 @@
 .include "spritedefs.inc"
 
-NUMBER_OF_CARS = 5
+NUMBER_OF_CARS = 7
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
@@ -38,10 +38,12 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 
 .proc init_cars
     init_car 0,     60,  (16*8), 1, %00000001
-    init_car 1,     100, (18*8), 1, %00000000
-    init_car 2,     20,  (20*8), 1, %00000001
-    init_car 3,     5,   (22*8), 1, %00000001
-    init_car 4,     200, (24*8), 1, %00000000
+    init_car 1,     120,  (16*8), 1, %00000001
+    init_car 2,     160,  (16*8), 1, %00000001
+    init_car 3,     100, (18*8), 1, %00000000
+    init_car 4,     20,  (20*8), 1, %00000001
+    init_car 5,     5,   (22*8), 1, %00000001
+    init_car 6,     200, (24*8), 1, %00000000
 
     rts
 .endproc
@@ -107,8 +109,8 @@ update_car:
 
 ; set X and Y registers to car position
 .proc check_froggy_collisions
-    stx square_x
-    sty square_y
+    stx box_x
+    sty box_y
 
     lda #FROGGY_HITBOX_SIZE
     sta square_size
@@ -119,12 +121,12 @@ update_car:
     lda froggy_x_pos, x
     clc
     adc #FROGGY_HITBOX_PADDING 
-    sta square2_x
+    sta box2_x
 
     lda froggy_y_pos, x
     clc
     adc #FROGGY_HITBOX_PADDING 
-    sta square2_y
+    sta box2_y
 
     jsr aabb
     bcc @skip_froggy_hit

@@ -1,4 +1,4 @@
-NUMBER_OF_LOGS = 4
+NUMBER_OF_LOGS = 3
 
 
 LOG_DIRECTION_STATE = %00000001   ; bit 1 set = right, bit 1 clear = left
@@ -14,6 +14,8 @@ LOG_BOTTOM_R1   = $90
 LOG_BOTTOM_R0   = $98
 LOG_TOP_BODY    = $A0
 LOG_BOTTOM_BODY = $B0
+
+LOG_HEIGHT = 16
 
 ; PPU addresses
 PPUADDR = $2006
@@ -202,16 +204,19 @@ body_count:   .res 1
 .segment "RODATA"
 ; state bit 0: 0 = move left, 1 = move right
 log_state:
-.byte %00000001, %00000001, %00000001, %00000001, %00000001
+.byte %00000000, %00000000, %00000001
+
 log_speed:
-.byte 1,         1,         1,                 2
+.byte 1, 1, 1
+
 log_starting_pos_x:
-.byte 8,         88,        168,               140
-log_starting_pos_y:                       ; must equal lane nametable row * 8
-.byte 80,        80,        80,                96
+.byte 8 ,88, 168
 
-log_units:                                ; length in 16px units, minimum 2
-.byte 3,         3,         2,                  12
-log_lane_offset:                             ; lane index * 64 (offset into lane_rows)
-.byte 0,         0,         0,                 64
+log_starting_pos_y: ; must equal lane nametable row * 8
+.byte 80 ,80 ,96
 
+log_lane_offset: ; lane index * 64 (offset into lane_rows, must be multiple of 64)
+.byte 0, 0, 64
+
+log_units: ; length in 16px units, minimum 2
+.byte 3, 3, 2
