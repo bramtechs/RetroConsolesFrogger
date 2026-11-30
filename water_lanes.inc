@@ -11,6 +11,8 @@ LANE1_ROW = 8  ; y = 80
 LANE2_ROW = 10 ; y = 96
 LANE3_ROW = 12 ; y = 96
 
+LANE_HEIGHT_PIXELS = 16
+
 TILES_PER_ROW = 32
 
 .segment "BSS"
@@ -26,20 +28,6 @@ water_lane_rows: .res LANE_COUNT * 2 * 32 ; stores which tile to use
 .proc water_lane_update
     jsr river_draw_lanes ; fill the lanes with animated water
     jsr draw_logs ; draw the logs on top of the water
-    rts
-.endproc
-
-.proc handle_frog_water_collision
-    ldx #0
-    @frog_loop:
-        ; TODO
-
-
-
-        inx
-        cpx players_amount
-        bne @frog_loop
-
     rts
 .endproc
 

@@ -27,6 +27,7 @@ FROGGY_START_POS_Y_P2 = 208 - 1 ; at the bottom of the screen
 ; --- FROGGY STATE FLAGS ---
 FROGGY_IS_MOVING = %00010000 ; the is moving status bit
 FROGGY_IS_RETURNING_FROM_COLLISION = %00100000 ; 1 if the frog collided and is moving mback to its position from before the jump
+FROGGY_IS_ON_LOG = %01000000
 
 ; the direction bits of the direction froggy is facing stored in froggy_state
 FROGGY_DIRECTION_UP    = %00000001
@@ -55,10 +56,12 @@ froggy_x_pos:                  .res 2 ; x pos of froggy
 froggy_y_pos: 	               .res 2 ; y pos of froggy
 froggy_moved_this_jump:        .res 2 ; the amount of pixels froggy moved since the start of the jump
 froggy_buffered_input:         .res 2 ; stores the direction of an input while froggy is still moving, 0 means no input was buffered
-froggy_state:                  .res 2 ; bit 0-3 : direction moving
+froggy_state:                  .res 2 ; bit 0-3 : direction of the frog is moving
                                       ; bit 4   : is moving
                                       ; bit 5   : is returing from collision
-                                      ; 6-7     : unused for now
+                                      ; bit 6   : is the frog standing still on a log
+                                      ; bit 7   : unused for now
+
 froggy_input:                 .res 1 ; the inputs that froggy uses to decide where to go 
                                      ; gets checked right before updating the frog so 1 variable is enough for all frogs
 froggy_self:                  .res 1 ; index of the frog currently being checked in resolve_collisions_frogs (cant store in x because cant compare x with y)
@@ -132,6 +135,48 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         ; after all players have updated position resolve collision between them
         jsr resolve_collisions_frogs
         jsr update_nests
+        jsr handle_frog_water_collision
+
+    rts
+.endproc
+
+.macro check_water_lane_collision       lane
+    ; check if center y pos froggy is between these two values
+    cmp #(lane * 8) ; smallest y value lane
+    bcc :+
+    cmp #(lane * 8 + LANE_HEIGHT_PIXELS) ; largest y value lane 
+    bcs :+
+
+    ; if the center of the frog is in a water lane
+    jsr respawn_froggy
+    jmp @next_player
+    :
+.endmacro
+
+.proc handle_frog_water_collision
+    ldx #0
+    @frog_loop:
+        
+        lda froggy_state, x
+        and #FROGGY_IS_MOVING
+        bne @next_player ; if the frog is moving/jumping we cant fall in the water
+
+        lda froggy_state, x
+        and #FROGGY_IS_ON_LOG
+        bne @next_player ; if we are standing on a log, we dont die whe in the water
+
+        lda froggy_y_pos, x
+        clc
+        adc #(FROGGY_SIZE / 2) ; set the A register to the center y pos of the frog
+        check_water_lane_collision LANE0_ROW
+        check_water_lane_collision LANE1_ROW
+        check_water_lane_collision LANE2_ROW
+        check_water_lane_collision LANE3_ROW
+
+        @next_player:
+        inx
+        cpx players_amount
+        bne @frog_loop
 
     rts
 .endproc
@@ -451,7 +496,8 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
     ldy #0
     @log_loop:
-        ; set up point_in_rect parameters
+        ; use the collision paramters for our specialized collision check for the logs
+        ; logs can wrap around the screen so the coordinates of the log dont make sense anymore with the point_in_rect collision
 
         ; our collsion point is the center of the frog
         lda froggy_x_pos, x
@@ -477,12 +523,27 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         asl
         asl
         sta rect_width
-        lda #LOG_HEIGHT 
-        sta rect_height
 
-        jsr point_in_rect
-        bcc @no_collision
+        ; check if the frogs center x pos is in the log
+        lda box2_x
+        sec
+        sbc box_x
+        cmp rect_width
+        bcs @no_collision   ; if the distance is greater then the width of the log
+
+        ; check if the frogs center y pos is in the log
+        lda box2_y
+        sec
+        sbc box_y
+        cmp #LOG_HEIGHT
+        bcs @no_collision
             ; if a collision is found move with the same speed and direction as the log it hit
+            ; and we set the state so that we are moving on a log
+
+            lda froggy_state, x
+            ora #FROGGY_IS_ON_LOG
+            sta froggy_state, x
+
             lda log_state, y
             and #LOG_DIRECTION_STATE ; 1 = right, 0 = left
             beq @move_right
@@ -501,6 +562,10 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
                 jmp @exit
 
         @no_collision:
+        ; update the state so that we are not on a log anymore
+        lda froggy_state, x
+        and #<(~FROGGY_IS_ON_LOG) ; ~ inverts the bits, this toggles the bit off
+        sta froggy_state, x
 
         iny
         cpy #NUMBER_OF_LOGS
