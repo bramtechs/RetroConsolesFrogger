@@ -111,23 +111,89 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     rts
 .endproc
 
-.proc update_frogs
+.proc update_frogs ; main update function for updating all frogs
     ldx #0
-    frogs_loop:
+    @frogs_loop:
 
         txa
-        pha
-        jsr update_froggy
+        pha ; push X on the stack
+
+        jsr handle_button_input
+        jsr update_position
+        jsr handle_movement_on_logs
         
         pla
-        tax
+        tax ; retrieve X from stack
         inx
         cpx players_amount
-        bne frogs_loop
+        bne @frogs_loop
 
         ; after all players have updated position resolve collision between them
         jsr resolve_collisions_frogs
 
+    rts
+.endproc
+
+.macro handle_directional_button_input      button, position_axis_var, edge, direction
+    lda froggy_input ; get the latest input based on buffered input and if there was none the buttons pressed this frame
+    and #button; check if button bit is turned on
+    beq :+ ; skip  movement change if buttons is not pressed 
+        lda position_axis_var, x
+        cmp #edge ; check if froggy is on the edge that he is moving towards
+        beq :+ ; if he is on the edge he cant move in that direction anymore, thus skip jump
+            lda froggy_state, x
+            ora #FROGGY_IS_MOVING ; toggle the is moving bit on
+            and #<~FROGGY_DIRECTION_ALL ; turn previous direction bits off (<~ means flipping all bits at assembly time)
+            ora #direction ; toggle the corresponding direction bit on
+            sta froggy_state, x
+
+            lda #0
+            sta froggy_moved_this_jump, x ; reset distance of last jump
+
+            jsr play_jump_sfx
+    :
+.endmacro
+
+.proc handle_button_input
+    lda froggy_state, x
+    and #FROGGY_IS_MOVING
+    bne @froggy_moving ; already moving, ignore buttons
+
+        ; not moving first check if there was a buffered input 
+        lda froggy_buffered_input, x
+        beq :+ ; buffered input = 0, no buffered input
+            sta froggy_input
+            lda #0
+            sta froggy_buffered_input, x ; reset the buffered input
+            jmp @froggy_input_done
+        :
+        ; if there is no buffered input check if there is one pressed this frame
+        lda buttons_pressed, x
+        and #DPAD_MASK ; we only care about direction inputs for froggy
+        sta froggy_input
+
+        @froggy_input_done:
+        jsr check_directional_buttons_inputs ; update the state of froggy based on the input
+
+        jmp @done_with_buttons ; skip checking for buffered inputs since this frame froggy was not moving
+
+    @froggy_moving:
+    lda buttons_pressed, x ;  get the buttons pressed this frame
+    and #DPAD_MASK ; only keep the DPAD button inputs
+    beq @done_with_buttons ; if inputs are 0 skip overwriting an old input buffer
+        sta froggy_buffered_input, x ; save the inputs to the buffer
+
+    @done_with_buttons:
+
+    rts
+.endproc
+
+.proc check_directional_buttons_inputs
+    ; check for button inputs and modify froggy_state if one was pressed
+    handle_directional_button_input PAD_UP,    froggy_y_pos, FROGGY_MIN_Y_POS, FROGGY_DIRECTION_UP
+    handle_directional_button_input PAD_DOWN,  froggy_y_pos, FROGGY_MAX_Y_POS, FROGGY_DIRECTION_DOWN
+    handle_directional_button_input PAD_LEFT,  froggy_x_pos, FROGGY_MIN_X_POS, FROGGY_DIRECTION_LEFT
+    handle_directional_button_input PAD_RIGHT, froggy_x_pos, FROGGY_MAX_X_POS, FROGGY_DIRECTION_RIGHT
     rts
 .endproc
 
@@ -160,22 +226,22 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
             lda froggy_x_pos, x
             clc
             adc #FROGGY_HITBOX_PADDING
-            sta square_x
+            sta box_x
 
             lda froggy_y_pos, x
             clc
             adc #FROGGY_HITBOX_PADDING
-            sta square_y
+            sta box_y
 
             lda froggy_x_pos, y
             clc
             adc #FROGGY_HITBOX_PADDING
-            sta square2_x
+            sta box_x
 
             lda froggy_y_pos, y
             clc
             adc #FROGGY_HITBOX_PADDING
-            sta square2_y
+            sta box2_y
 
             jsr aabb ; result is in carry flag
             bcc @skip_other_frog
@@ -239,45 +305,6 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     rts
 .endproc
 
-.proc return_start_of_jump
-    
-    rts
-.endproc
-
-.proc update_froggy
-    lda froggy_state, x
-    and #FROGGY_IS_MOVING
-    bne froggy_moving ; already moving, ignore buttons
-
-        ; not moving first check if there was a buffered input 
-        lda froggy_buffered_input, x
-        beq :+ ; buffered input = 0, no buffered input
-            sta froggy_input
-            lda #0
-            sta froggy_buffered_input, x ; reset the buffered input
-            jmp froggy_input_done
-        :
-        ; if there is no buffered input check if there is one pressed this frame
-        lda buttons_pressed, x
-        and #DPAD_MASK ; we only care about direction inputs for froggy
-        sta froggy_input
-
-        froggy_input_done:
-        jsr check_buttons_inputs
-
-        jmp done_with_buttons ; skip checking for buffered inputs since this frame froggy was not moving
-
-    froggy_moving:
-    lda buttons_pressed, x ;  get the buttons pressed this frame
-    and #DPAD_MASK ; only keep the DPAD button inputs
-    beq done_with_buttons ; if inputs are 0 skip overwriting an old input buffer
-        sta froggy_buffered_input, x ; save the inputs to the buffer
-
-    done_with_buttons:
-    jsr update_position
-    rts
-.endproc
-
 .proc respawn_froggy ; store player idx in X to select which froggy gets killed, in 1 player mode this is not necessary
     lda players_amount
     cmp #1 
@@ -310,35 +337,6 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     lda #FROGGY_DIRECTION_UP
     sta froggy_state, x
 
-    rts
-.endproc
-
-.macro handle_button_input      button, position_axis_var, edge, direction
-    lda froggy_input ; get the latest input based on buffered input and if there was none the buttons pressed this frame
-    and #button; check if button bit is turned on
-    beq :+ ; skip  movement change if buttons is not pressed 
-        lda position_axis_var, x
-        cmp #edge ; check if froggy is on the edge that he is moving towards
-        beq :+ ; if he is on the edge he cant move in that direction anymore, thus skip jump
-            lda froggy_state, x
-            ora #FROGGY_IS_MOVING ; toggle the is moving bit on
-            and #<~FROGGY_DIRECTION_ALL ; turn previous direction bits off (<~ means flipping all bits at assembly time)
-            ora #direction ; toggle the corresponding direction bit on
-            sta froggy_state, x
-
-            lda #0
-            sta froggy_moved_this_jump, x ; reset distance of last jump
-
-            jsr play_jump_sfx
-    :
-.endmacro
-
-.proc check_buttons_inputs
-    ; check for button inputs and modify froggy_state if one was pressed
-    handle_button_input PAD_UP,    froggy_y_pos, FROGGY_MIN_Y_POS, FROGGY_DIRECTION_UP
-    handle_button_input PAD_DOWN,  froggy_y_pos, FROGGY_MAX_Y_POS, FROGGY_DIRECTION_DOWN
-    handle_button_input PAD_LEFT,  froggy_x_pos, FROGGY_MIN_X_POS, FROGGY_DIRECTION_LEFT
-    handle_button_input PAD_RIGHT, froggy_x_pos, FROGGY_MAX_X_POS, FROGGY_DIRECTION_RIGHT
     rts
 .endproc
 
@@ -444,6 +442,73 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     rts
 .endproc
 
+.proc handle_movement_on_logs
+    ; loop over logs
+    ; x is frog idx
+    ; y is log idx
+
+    ldy #0
+    @log_loop:
+        ; set up point_in_rect parameters
+
+        ; our collsion point is the center of the frog
+        lda froggy_x_pos, x
+        clc
+        adc #(FROGGY_SIZE / 2) ; add half the width to get the center of the frog
+        sta box2_x
+
+        lda froggy_y_pos, x
+        clc
+        adc #(FROGGY_SIZE / 2) ; add half the height to get the center of the frog
+        sta box2_y
+        
+
+        lda logs_pos_x, y
+        sta box_x
+        lda logs_pos_y, y
+        sta box_y
+
+        lda log_units, y
+        ; multiply by 16, logs units are in 16px units
+        asl
+        asl
+        asl
+        asl
+        sta rect_width
+        lda #LOG_HEIGHT 
+        sta rect_height
+
+        jsr point_in_rect
+        bcc @no_collision
+            ; if a collision is found move with the same speed and direction as the log it hit
+            lda log_state, y
+            and #LOG_DIRECTION_STATE ; 1 = right, 0 = left
+            beq @move_right
+                ; moving left
+                lda froggy_x_pos, x
+                clc
+                adc log_speed, y
+                sta froggy_x_pos, x
+                jmp @exit
+            @move_right:
+                ; moving right
+                lda froggy_x_pos, x
+                sec
+                sbc log_speed, y
+                sta froggy_x_pos, x
+                jmp @exit
+
+        @no_collision:
+
+        iny
+        cpy #NUMBER_OF_LOGS
+        bne @log_loop
+
+
+    @exit:
+    rts
+.endproc
+
 ;*****************************************************************
 ; DRAWING CODE
 ;*****************************************************************
@@ -452,7 +517,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
     ldx #0 ; froggy index
     ldy #0 ; oam offset of frogs
-    froggy_position_draw_loop:
+    @froggy_position_draw_loop:
         ; store the the position values to the OAM
 
         lda froggy_x_pos, x ; get this froggy x pos
@@ -473,7 +538,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
         inx
         cpx players_amount
-        bne froggy_position_draw_loop
+        bne @froggy_position_draw_loop
     rts
 .endproc
 
@@ -505,7 +570,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
     ldx #0
     ldy #0
-    froggy_look_loop:
+    @froggy_look_loop:
         ; Oleg's code; pick idle or jump pose for this frog
         lda froggy_state, x
         and #FROGGY_IS_MOVING
@@ -568,7 +633,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         inx
         cpx players_amount
         beq :+ 
-            jmp froggy_look_loop
+            jmp @froggy_look_loop
         :
 
     rts
