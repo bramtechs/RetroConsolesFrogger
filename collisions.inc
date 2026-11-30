@@ -67,7 +67,43 @@ rect2_height: .res 1
     rts
 .endproc
 
+; store the point to test in box_x and box_y
+; result is log idx in Y register
+.proc is_point_in_log
+    ldy #0
+    @log_loop:
 
+        lda log_units, y
+        ; multiply by 16, logs units are in 16px units
+        ; so we are converting them to pixels units
+        asl
+        asl
+        asl
+        asl
+        sta rect_width ; log width
+        
+        lda box_x
+        sec 
+        sbc logs_pos_x, y
+        cmp rect_width
+        bcs @next_log ; not in the horizontal width of the log
+
+        lda box_y
+        sec 
+        sbc logs_pos_y, y
+        cmp #LOG_HEIGHT
+        bcc @found_log ; the y register stays saved as the return value
+
+        @next_log:
+        iny
+        cpy #NUMBER_OF_LOGS
+        bne @log_loop
+
+    ldy #FROGGY_NO_LOG_TARGET ; no log found
+
+    @found_log:
+    rts
+.endproc
 
 .proc aabb_rect
 
