@@ -124,12 +124,14 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         
         pla
         tax ; retrieve X from stack
+        jsr check_nest_reached
         inx
         cpx players_amount
         bne @frogs_loop
 
         ; after all players have updated position resolve collision between them
         jsr resolve_collisions_frogs
+        jsr update_nests
 
     rts
 .endproc

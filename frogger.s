@@ -11,6 +11,7 @@ oam: .res 0	; sprite OAM data
 .include "sprites.inc"
 .include "sound.inc"
 .include "input.inc"
+.include "nests.inc"
 .include "levels.inc"
 .include "cars.inc"
 .include "water_lanes.inc"
@@ -224,6 +225,7 @@ loop:
 	bcc loop
 
 	jsr water_lane_nmi_upload
+	jsr nest_nmi_upload
 
 	; reset PPU scroll and nametable at end of NMI
 	lda #%10101000

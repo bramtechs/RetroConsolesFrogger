@@ -31,6 +31,8 @@ TILE_PAVEMENT_TOP       = 4
 TILE_PAVEMENT_BOTTOM    = 5
 TILE_RIVER_0            = 6
 TILE_RIVER_1            = 7
+TILE_NEST_EMPTY         = 12 ; black square
+TILE_NEST_FILLED        = 13 ; same square in a different color (placeholder for the real frog art)
 
 TILE_GRASS_ANY  = $FF; algorithm will pick a grass tile
 TILE_GRASS_0    = 1; looks the same as road neutral, just needs different palette
