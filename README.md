@@ -14,6 +14,13 @@
 - [ ] (optional) Scrolling
 - [ ] (optional) Player death animation
 
+## small fixes that need to happen
+- [ ] flower sprite groter
+- [ ] music fucked
+- [ ] bumb sound too silent
+- [ ] snapping
+      
+
 ## Jens
 - [x] Controller input
 - [x] Smooth player movement with input buffering
@@ -26,7 +33,7 @@
 - [x] Road background tiles
 - [x] Sound
 - [x] Player jump animation
-- [ ] Pause
+- [x] Pause
 - [ ] Nests
 
 ## Julian
