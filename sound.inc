@@ -22,9 +22,9 @@ FAMISTUDIO_USE_RELEASE_NOTES  = 0
 .define FAMISTUDIO_CA65_CODE_SEGMENT CODE
 
 ; --- include engine, then sfx, then music (order is important) ---
-.include "famistudio_ca65.s"
-.include "sfx.s"
-.include "music.s"
+.include "famistudio_ca65.inc"
+.include "sfx.inc"
+.include "music.inc"
 
 ; --- sound effect numbers (position in the FamiStudio SFX export) ---
 SFX_JUMP = 0
@@ -44,7 +44,7 @@ MUSIC_MAIN = 0
 	ldy #>music_data_frogger_music
 	jsr famistudio_init
 
-	ldx #<sounds ; sound effect table from jump-sfx.s
+	ldx #<sounds ; sound effect table from jump-sfx.inc
 	ldy #>sounds
 	jsr famistudio_sfx_init
 	rts
