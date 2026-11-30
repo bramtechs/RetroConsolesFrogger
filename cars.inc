@@ -22,9 +22,6 @@ CHAR_CAR_BACK = $0F
 .segment "ZEROPAGE"
 cars_state: .res SIZE_OF_CAR * NUMBER_OF_CARS
 
-.segment "OAM"
-oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
-
 .segment "CODE"
 
 .macro init_car     index, pos_x, pos_y, speed, config
@@ -54,7 +51,6 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 
 .proc update_cars
     ldx #cars_state; X is start of next car "struct"
-    ldy #0; car counter
 
 update_car:
 ; ===================
@@ -83,10 +79,8 @@ update_car:
 ; car collisions
 ; ===================
     
-    ; save indices as check_froggy_collisions uses it
+    ; save x index as check_froggy_collisions uses it
     txa
-    pha
-    tya
     pha
 
     lda 1, X; store car Y
@@ -96,8 +90,6 @@ update_car:
     jsr check_froggy_collisions
     
     ; restore indices
-    pla
-    tay
     pla
     tax
 
@@ -110,7 +102,7 @@ update_car:
     adc #SIZE_OF_CAR
     tax
 
-    iny
+    next_sprite
     cpy #NUMBER_OF_CARS
     bcc update_car
 
@@ -156,22 +148,20 @@ update_car:
 ; ========================
 
 .proc draw_cars
-; Bother julian if draw code is fucked
-
     ldx #cars_state
-    ldy #0
+    ldy #next_oam_sprite
 
 @draw_car:
     ; Update positions
     lda $01, X; y-coord
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_Y, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_Y, Y
 
     lda $00, X; x-coord
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_X, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_X, Y
     clc
     adc #8 ; Offset by 1 tile
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_X, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_X, Y
 
     lda 3, X; config flags
 
@@ -182,29 +172,29 @@ update_car:
 @draw_facing_left:
     ; Left sprite
     lda #CHAR_CAR_FRONT
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_INDEX, Y
     lda #CAR_PALETTE_INDEX
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
     ; Right sprite
     lda #CHAR_CAR_BACK
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_INDEX, Y
     lda #CAR_PALETTE_INDEX
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
     jmp @after_drawing
 @draw_facing_right:
     ; Left sprite
     lda #CHAR_CAR_BACK
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_INDEX, Y
     lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
     ; Right sprite
     lda #CHAR_CAR_FRONT
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_INDEX, Y
     lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
 @after_drawing:
     txa
