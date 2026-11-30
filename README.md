@@ -39,3 +39,5 @@
 - [X] Collision detection
 - [ ] do not interleave car state
 - [X] Grass
+- [ ] Flickering sprites
+- [ ] Blood splatter on frog death
