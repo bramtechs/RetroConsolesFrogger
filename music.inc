@@ -20,21 +20,21 @@ music_data_frogger_music:
 .global FAMISTUDIO_DPCM_PTR
 
 @instruments:
-	.word @env1,@env2,@env4,@env0 ; 00 : Lead
-	.word @env5,@env2,@env3,@env0 ; 01 : Drums
+	.word @env5,@env1,@env3,@env0 ; 00 : Lead
+	.word @env4,@env1,@env2,@env0 ; 01 : Drums
 
 @env0:
 	.byte $00,$c0,$7f,$00,$02
 @env1:
-	.byte $00,$cf,$cc,$c9,$c6,$c3,$00,$05
-@env2:
 	.byte $c0,$7f,$00,$01
-@env3:
+@env2:
 	.byte $7f,$00,$00
-@env4:
+@env3:
 	.byte $c1,$7f,$00,$00
-@env5:
+@env4:
 	.byte $00,$cf,$ca,$c5,$00,$03
+@env5:
+	.byte $00,$c5,$c4,$c3,$c2,$c1,$00,$05
 
 @samples:
 

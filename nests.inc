@@ -1,0 +1,159 @@
+; Nests at the top of the screen
+; Each nest is 2x2 tiles (one frog big) and is drawn on the background
+; Landing in an empty nest fills it (its tiles are swapped to TILE_NEST_FILLED) and respawns the frog
+; The nests sit on the top row froggy can reach (y = FROGGY_MIN_Y_POS, tile rows 2-3)
+; AABB to detect if frog has reached nest
+
+NEST_COUNT        = 5
+NEST_Y_POS        = FROGGY_MIN_Y_POS           ; same coordinates as a frog standing in the nest
+NEST_TILE_ROW     = (NEST_Y_POS + 1) / 8       ; first tile row of the nests (2)
+NEST_TILE_WIDTH   = 2
+NEST_TILE_HEIGHT  = 2
+NEST_RESET_DELAY  = 90 ; frames between the last nest being filled and the nests being emptied again
+
+.segment "ZEROPAGE"
+nest_filled:       .res NEST_COUNT ; 0 = empty, otherwise (player index + 1) of the frog that filled it
+nests_filled:      .res 1          ; how many nests are filled this round
+nest_reset_timer:  .res 1          ; counts down once all nests are filled, 0 = not running
+nest_tmp:          .res 1
+nest_tile:         .res 1
+
+.segment "RODATA"
+; x position of each nest, same coordinates as a frog standing in the nest
+nest_x_pos: .byte 24, 72, 120, 168, 216
+
+.segment "CODE"
+
+; Draws the 2x2 tiles of the nest to nametable 0. Must run in vblank, otherwise the PPU be doing the weird stuff!
+.proc write_nest_tiles
+    lda #TILE_NEST_EMPTY
+    ldx nest_filled, y
+    beq :+
+        lda #TILE_NEST_FILLED
+    :
+    sta nest_tile
+
+    lda nest_x_pos, y
+    lsr
+    lsr
+    lsr                         ; pixel x -> tile column
+    clc
+    adc #(NEST_TILE_ROW * 32)   ; low byte of the PPU address of the first row (high byte is $20)
+    sta nest_tmp
+
+    ldx #NEST_TILE_HEIGHT
+@row:
+    lda PPU_STATUS              ; reset address latch
+    lda #$20
+    sta PPU_VRAM_ADDRESS2
+    lda nest_tmp
+    sta PPU_VRAM_ADDRESS2
+
+    lda nest_tile
+    sta PPU_VRAM_IO             ; NEST_TILE_WIDTH = 2 tiles
+    sta PPU_VRAM_IO
+
+    lda nest_tmp                ; next tile row
+    clc
+    adc #32
+    sta nest_tmp
+    dex
+    bne @row
+    rts
+.endproc
+
+; Called from the NMI: draws all nests
+.proc nest_nmi_upload
+    ldy #(NEST_COUNT - 1)
+@loop:
+    jsr write_nest_tiles
+    dey
+    bpl @loop
+    rts
+.endproc
+
+; X = player index (preserved). Call after the frog has been updated
+; If the frog has landed on an empty nest: fill it and respawn the frog
+; If it has landed on a nest that is already filled: respawn the frog without scoring
+.proc check_nest_reached
+    lda froggy_state, x
+    and #FROGGY_IS_MOVING
+    bne @done                   ; only check when the jump is finished
+
+    ; the frog's hitbox is the same one used for frog vs frog collisions
+    lda #FROGGY_HITBOX_SIZE
+    sta square_size
+
+    lda froggy_x_pos, x
+    clc
+    adc #FROGGY_HITBOX_PADDING
+    sta box_x
+
+    lda froggy_y_pos, x
+    clc
+    adc #FROGGY_HITBOX_PADDING
+    sta box_y
+
+    lda #(NEST_Y_POS + FROGGY_HITBOX_PADDING)
+    sta box2_y
+
+    ldy #0
+@find:
+    lda nest_x_pos, y
+    clc
+    adc #FROGGY_HITBOX_PADDING
+    sta box2_x
+
+    jsr aabb                    ; carry set = frog overlaps nest y
+    bcs @found
+    iny
+    cpy #NEST_COUNT
+    bne @find
+    rts                         ; not in any nest
+
+@found:
+    lda nest_filled, y
+    bne @respawn                ; nest already taken
+
+    txa
+    clc
+    adc #1
+    sta nest_filled, y          ; remember which player filled it (the NMI draws it)
+
+    inc nests_filled
+    lda nests_filled
+    cmp #NEST_COUNT
+    bne @respawn
+    lda #NEST_RESET_DELAY       ; last nest filled: new round after a short delay
+    sta nest_reset_timer
+
+@respawn:
+    lda #0
+    sta froggy_buffered_input, x ; drop any queued jump
+    jsr respawn_froggy
+@done:
+    rts
+.endproc
+
+; Call once per frame.
+.proc update_nests
+    lda nest_reset_timer
+    beq @done
+    dec nest_reset_timer
+    bne @done
+    jmp reset_nests
+@done:
+    rts
+.endproc
+
+; Empties all nests
+.proc reset_nests
+    lda #0
+    sta nests_filled
+    ldy #(NEST_COUNT - 1)
+@clear:
+    sta nest_filled, y
+    dey
+    bpl @clear
+    rts
+.endproc

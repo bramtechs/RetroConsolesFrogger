@@ -4,7 +4,7 @@ ATTR_ROW_AMOUNT = (ROW_AMOUNT + 3) / 4 ; 8, round up: last attribute row is half
 
 ; River animation
 RIVER_ANIM_SPEED = 4 ; frames between tile swaps
-RIVER_ROWS = 4
+RIVER_ROWS = 8
 
 ; Grass config
 GRASS_DETAIL_CHANCE = 60; X/255 chance
@@ -31,6 +31,8 @@ TILE_PAVEMENT_TOP       = 4
 TILE_PAVEMENT_BOTTOM    = 5
 TILE_RIVER_0            = 6
 TILE_RIVER_1            = 7
+TILE_NEST_EMPTY         = 12 ; black square
+TILE_NEST_FILLED        = 13 ; same square in a different color (placeholder for the real frog art)
 
 TILE_GRASS_ANY  = $FF; algorithm will pick a grass tile
 TILE_GRASS_0    = 1; looks the same as road neutral, just needs different palette
@@ -176,56 +178,8 @@ TILE_GRASS_2    = 11; detail 2 (flower)
     rts
 .endproc
 
-; .proc nmi_draw_active_river
-;     ;; === draw the tile itself ===
-;     ldx river_row_active
-;     ldy river_row_y, X
 
-;     ; reset address latch
-;     lda PPU_STATUS
-
-;     ; high byte = $20 + (y >> 3)
-;     tya
-;     lsr
-;     lsr
-;     lsr
-;     ora #$20
-;     sta PPU_VRAM_ADDRESS2
-
-;     ; low byte = (y << 5) & $FF
-;     tya
-;     asl
-;     asl
-;     asl
-;     asl
-;     asl
-;     sta PPU_VRAM_ADDRESS2
-
-;     lda river_row_offset, X
-;     tay
-
-;     ldx #0
-
-; @next_col:
-;     tya
-;     lsr
-;     bcs @even
-; @uneven:
-;     lda #TILE_RIVER_0
-;     jmp @done
-; @even:
-;     lda #TILE_RIVER_1
-; @done:
-;     sta PPU_VRAM_IO
-
-;     iny
-;     inx
-;     cpx #COL_AMOUNT
-;     bcc @next_col
-
-;     rts
-; .endproc
-
+; --- TODO make this stuff level dependent ---
 ; My beautiful nametable pillar
 .segment "RODATA"
 background_rows:
@@ -239,8 +193,8 @@ background_rows:
     .byte TILE_GRASS_ANY;
     .byte TILE_GRASS_ANY
 
-    .byte TILE_GRASS_ANY; 2
-    .byte TILE_GRASS_ANY
+    .byte TILE_RIVER_0; 2
+    .byte TILE_RIVER_0
     .byte TILE_RIVER_0;
     .byte TILE_RIVER_0
 
@@ -274,9 +228,11 @@ background_rows:
 ; ||++------ Color bits 3-2 for bottom left quadrant of this byte
 ; ++-------- Color bits 3-2 for bottom right quadrant of this byte
 background_attribs:
+    ; the same attributes are used for the whole row in our case
+    
     .byte %10101010; 0
-    .byte %10101010; 1
-    .byte %01011010; 2 (tile rows 10-11 = river, bottom half)
+    .byte %01011010; 1
+    .byte %01010101; 2 (tile rows 10-11 = river, bottom half)
     .byte %00000101; 3 (tile rows 12-13 = river, top half)
     .byte %00000000; 4
     .byte %00000000; 5

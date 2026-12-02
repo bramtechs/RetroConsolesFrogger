@@ -1,16 +1,9 @@
-; "struct" Car
-; Byte 0: X pos
-; Byte 1: Y pos
-; Byte 2: speed
-; Byte 3: Config flags:
-;         - bit 0: left 0 / right 1
 .include "spritedefs.inc"
 
+NUMBER_OF_CARS = 7
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
-
-NUMBER_OF_CARS = 5
 
 CAR_LEFT_OFFSET = 0 * SIZE_OF_SPRITE
 CAR_RIGHT_OFFSET = 1 * SIZE_OF_SPRITE
@@ -19,8 +12,12 @@ CAR_PALETTE_INDEX = 2
 CHAR_CAR_FRONT = $0D
 CHAR_CAR_BACK = $0F
 
-.segment "ZEROPAGE"
-cars_state: .res SIZE_OF_CAR * NUMBER_OF_CARS
+.segment "BSS"
+cars_x_pos: .res NUMBER_OF_CARS
+cars_y_pos: .res NUMBER_OF_CARS
+cars_speed: .res NUMBER_OF_CARS
+; bit 0: left 0 / right 1
+cars_config_flags: .res NUMBER_OF_CARS
 
 .segment "OAM"
 oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
@@ -28,22 +25,25 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 .segment "CODE"
 
 .macro init_car     index, pos_x, pos_y, speed, config
+    ldx #index
     lda #pos_x;
-    sta cars_state + (index * SIZE_OF_CAR) + 0; x
+    sta cars_x_pos, X
     lda #pos_y;
-    sta cars_state + (index * SIZE_OF_CAR) + 1; y
+    sta cars_y_pos, X
     lda #speed;
-    sta cars_state + (index * SIZE_OF_CAR) + 2; speed
+    sta cars_speed, X
     lda #config;
-    sta cars_state + (index * SIZE_OF_CAR) + 3; config
+    sta cars_config_flags, X
 .endmacro
 
 .proc init_cars
     init_car 0,     60,  (16*8), 1, %00000001
-    init_car 1,     100, (18*8), 1, %00000000
-    init_car 2,     20,  (20*8), 1, %00000001
-    init_car 3,     5,   (22*8), 1, %00000001
-    init_car 4,     200, (24*8), 1, %00000000
+    init_car 1,     120,  (16*8), 1, %00000001
+    init_car 2,     160,  (16*8), 1, %00000001
+    init_car 3,     100, (18*8), 1, %00000000
+    init_car 4,     20,  (20*8), 1, %00000001
+    init_car 5,     5,   (22*8), 1, %00000001
+    init_car 6,     200, (24*8), 1, %00000000
 
     rts
 .endproc
@@ -53,51 +53,46 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 ; ========================
 
 .proc update_cars
-    ldx #cars_state; X is start of next car "struct"
-    ldy #0; car counter
+    ldx #0;
 
 update_car:
 ; ===================
 ; car movement
 ; ===================
-    lda 3, X; config flags
+    lda cars_config_flags, X
 
     clc
     lsr; shift right so 0th bit pops off into C
 
-    lda 0, X; x position
+    lda cars_x_pos, X;
     bcs @move_right
 @move_left:
     sec; not clc or will move twice as fast!
-    sbc 2, X
+    sbc cars_speed, X
     jmp @apply_move
 
 @move_right:
     clc
-    adc 2, X
+    adc cars_speed, X
     
 @apply_move:
-    sta 0, X;
+    sta cars_x_pos, X;
 
 ; ===================
 ; car collisions
 ; ===================
     
-    ; save indices as check_froggy_collisions uses it
+    ; save x index as check_froggy_collisions uses it
     txa
     pha
-    tya
-    pha
 
-    lda 1, X; store car Y
+    lda cars_y_pos, X; store car Y
     tay
-    lda 0, X; store car X
+    lda cars_x_pos, X; store car X
     tax
     jsr check_froggy_collisions
     
     ; restore indices
-    pla
-    tay
     pla
     tax
 
@@ -105,13 +100,8 @@ update_car:
 ; done with this car,
 
 ; advance to next car
-    txa
-    clc
-    adc #SIZE_OF_CAR
-    tax
-
-    iny
-    cpy #NUMBER_OF_CARS
+    inx
+    cpx #NUMBER_OF_CARS
     bcc update_car
 
     rts
@@ -119,8 +109,8 @@ update_car:
 
 ; set X and Y registers to car position
 .proc check_froggy_collisions
-    stx square_x
-    sty square_y
+    stx box_x
+    sty box_y
 
     lda #FROGGY_HITBOX_SIZE
     sta square_size
@@ -131,12 +121,12 @@ update_car:
     lda froggy_x_pos, x
     clc
     adc #FROGGY_HITBOX_PADDING 
-    sta square2_x
+    sta box2_x
 
     lda froggy_y_pos, x
     clc
     adc #FROGGY_HITBOX_PADDING 
-    sta square2_y
+    sta box2_y
 
     jsr aabb
     bcc @skip_froggy_hit
@@ -156,24 +146,22 @@ update_car:
 ; ========================
 
 .proc draw_cars
-; Bother julian if draw code is fucked
-
-    ldx #cars_state
-    ldy #0
+    ldx #0 ; car index
+    ldy #0 ; oam offset
 
 @draw_car:
     ; Update positions
-    lda $01, X; y-coord
+    lda cars_y_pos, X; y-coord
     sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y
 
-    lda $00, X; x-coord
+    lda cars_x_pos, X; x-coord
     sta oam_cars + CAR_LEFT_OFFSET + SPR_X, Y
     clc
-    adc #8 ; Offset by 1 tile
+    adc #8 ; offset by 1 tile
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_X, Y
 
-    lda 3, X; config flags
+    lda cars_config_flags, X
 
     clc
     lsr; shift right so 0th bit pops off into C
@@ -207,16 +195,14 @@ update_car:
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
 @after_drawing:
-    txa
-    clc
-    adc #SIZE_OF_CAR
-    tax
+    inx
 
     tya
     clc
     adc #CAR_OAM_SIZE
     tay
-    cmp #(NUMBER_OF_CARS * CAR_OAM_SIZE)
+
+    cpx #NUMBER_OF_CARS
     bne @draw_car
 
     rts

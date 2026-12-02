@@ -13,6 +13,14 @@
 - [ ] (requirement) Score
 - [ ] (optional) Scrolling
 - [ ] (optional) Player death animation
+- [ ] static obstacles like fire hydrants or smth
+
+## small fixes that need to happen
+- [ ] flower sprite groter
+- [ ] music fucked
+- [ ] bumb sound too silent
+- [ ] snapping
+      
 
 ## Jens
 - [x] Controller input
@@ -26,7 +34,7 @@
 - [x] Road background tiles
 - [x] Sound
 - [x] Player jump animation
-- [ ] Pause
+- [x] Pause
 - [ ] Nests
 
 ## Julian
@@ -39,3 +47,5 @@
 - [X] Collision detection
 - [ ] do not interleave car state
 - [X] Grass
+- [ ] Flickering sprites
+- [ ] Blood splatter on frog death
