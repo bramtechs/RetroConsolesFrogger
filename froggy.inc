@@ -8,6 +8,10 @@ FROGGY_HITBOX_PADDING = 2 ; hitbox is 2 pixels smaller on each side of the 16x16
 FROGGY_HITBOX_SIZE = 16 - 2 *  FROGGY_HITBOX_PADDING ; size = 16x16 sprite - 2 * the FROGGY_HITBOX_PADDING on both sides
 FROGGY_JUMP_ANIMATION_OFFSET = 6
 
+FROGGY_NO_LOG_TARGET = $FF ; when froggy_log_target does not have a target log idx stored, 
+                           ; this value is used to indicate that 
+
+
 ; max and min postion that froggy can jump to on the screen (nes screen resolution is 256 x 240)
 FROGGY_MAX_Y_POS = 240 - 16 - 1
 FROGGY_MIN_Y_POS = 15
@@ -23,9 +27,6 @@ FROGGY_START_POS_X_P1 = 64      ; in the first quarter of the screen
 FROGGY_START_POS_Y_P1 = 208 - 1 ; at the bottom of the screen
 FROGGY_START_POS_X_P2 = 176     ; in the third quarter of the screen
 FROGGY_START_POS_Y_P2 = 208 - 1 ; at the bottom of the screen
-
-FROGGY_NO_LOG_TARGET = $FF ; when froggy_log_target does not have a target log idx stored, 
-                           ; this value is used to indicate that 
 
 ; --- FROGGY STATE FLAGS ---
 FROGGY_IS_MOVING = %00010000 ; the is moving status bit
@@ -67,12 +68,6 @@ froggy_state:              .res 2 ; bit 0-3 : direction of the frog is moving
                                   ; bit 5   : is returing from collision
                                   ; bit 6   : is the frog standing still on a log
                                   ; bit 7   : unused for now
-
-froggy_log_target:         .res 2 ; stores the target log that the frog is jumping towards, 
-                                  ; used for smoothly moving towards it when snapping towards the logs local 16x16 grid 
-froggy_grid_origin:        .res 1 ; the 16x16 grid origin on the x axis the frog is moving on, 
-                                  ; this can either just be the world grid that alligns with the world 
-                                  ; or when standing on a log that logs position
 
 froggy_self:               .res 1 ; index of the frog currently being checked in resolve_collisions_frogs (cant store in x because cant compare x with y)
 froggy_spritesheet_offset: .res 1 ; 0 when idle, FROGGY_JUMP_ANIMATION_OFFSET while jumping
@@ -142,10 +137,10 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         cpx players_amount
         bne @frogs_loop
 
-        ; after all players have updated position resolve collision between them
-        jsr resolve_collisions_frogs
-        jsr update_nests
-        jsr handle_frog_water_collision
+    ; after all players have updated position resolve collision between them
+    jsr resolve_collisions_frogs
+    jsr update_nests
+    jsr handle_frog_water_collision
 
     rts
 .endproc
@@ -208,7 +203,6 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
             sta froggy_moved_this_jump, x ; reset distance of last jump
 
             jsr play_jump_sfx
-            jsr choose_jump_frame ; pick the log we land on so we can snap towards the local log grid
     :
 .endmacro
 
@@ -502,70 +496,64 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
 .proc handle_movement_on_logs
     ; x is frog idx
-    ; y is log idx
 
-
+    ; while jumping up/down the frog ignores the log
     lda froggy_state, x
     and #FROGGY_IS_MOVING
-    bne @skip_grid_origin_update
-        ; if we are not moving we set the froggy_log_target as the log we are standing on (or no log if we are on ground)
-        lda froggy_x_pos, x
-        clc
-        adc #(FROGGY_SIZE / 2) ; add half the width to get the center of the frog
-        sta box_x
-        lda froggy_y_pos, x
-        clc
-        adc #(FROGGY_SIZE / 2) ; add half the height to get the center of the frog
-        sta box_y
+    beq @check_log
+        ; if we are moving check if we are moving left or right  then we will still check the log
+        lda froggy_state, x
+        and #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
+        bne @check_log      ; sideways jumps still ride along with the log
+        jmp @not_on_log     ; clears IS_ON_LOG and snaps to the grid
 
-        ; use the collision paramters for our specialized collision check for the logs
-        ; logs can wrap around the screen so the coordinates of the log dont make sense anymore with the point_in_rect collision
-        jsr is_point_in_log ; Y register is FROGGY_NO_LOG_TARGET if no log is found, otherwise it is the log idx
-        tya ; to check if it is not FROGGY_NO_LOG_TARGET, still keep the log idx in Y aswell
-        sta froggy_log_target, x
-    @skip_grid_origin_update:
+    @check_log:
 
-    ldy froggy_log_target, x
+    ; our collision point is the center of the frog
+    lda froggy_x_pos, x
+    clc
+    adc #(FROGGY_SIZE / 2) ; add half the width to get the center of the frog
+    sta box_x
+
+    lda froggy_y_pos, x
+    clc
+    adc #(FROGGY_SIZE / 2) ; add half the height to get the center of the frog
+    sta box_y
+
+    jsr is_point_in_log ; log idx in Y, or FROGGY_NO_LOG_TARGET if the center is not on any log
     cpy #FROGGY_NO_LOG_TARGET
-    beq @world_grid
-        ; if we are moving towards a target log use that logs grid
-
+    beq @not_on_log
+        ; we are on log y, so move with the same speed and direction as that log
         lda froggy_state, x
         ora #FROGGY_IS_ON_LOG
-        sta froggy_state, x ; turn the is FROGGY_IS_ON_LOG state on
+        sta froggy_state, x
 
         lda log_state, y
         and #LOG_DIRECTION_STATE ; 1 = right, 0 = left
-        beq @left
-            ; moving right
+        beq @log_moves_left
+            ; log moves right
             lda froggy_x_pos, x
             clc
             adc log_speed, y
-            jmp @store_x_pos
-        @left:
-            ;moving left
+            sta froggy_x_pos, x
+            rts
+        @log_moves_left:
             lda froggy_x_pos, x
             sec
             sbc log_speed, y
-        @store_x_pos:
-        sta froggy_x_pos, x
+            sta froggy_x_pos, x
+            rts
 
-        lda logs_pos_x, y
-        jsr snap_to_grid
-        rts
-
-    @world_grid:
-        lda froggy_state, x
-        and #<(~FROGGY_IS_ON_LOG)
-        sta froggy_state, x ; turn the FROGGY_IS_ON_LOG state off
-        lda #0
-        jsr snap_to_grid
+    @not_on_log:
+    lda froggy_state, x
+    and #<(~FROGGY_IS_ON_LOG)
+    sta froggy_state, x ; turn the FROGGY_IS_ON_LOG state off
+    jsr snap_to_grid    ; not on a log so we ease towards the world grid
     rts
 .endproc
 
 ; store where the grid starts on the x axis in the A register
 .proc snap_to_grid
-    sta froggy_grid_origin
 
     lda froggy_state, x
     and #FROGGY_IS_MOVING
@@ -578,56 +566,19 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     @snap:
         ; if we are standing still we snap towards the landing position
         lda froggy_x_pos, x
-        sec
-        sbc froggy_grid_origin
-        and #%00001111 ; distance past a grid line (modulus 16, grid is 16x16)
-        beq @done ; if we are already standing on a grid line we dont need to move towards it anymore
+        and #(FROGGY_JUMP_DISTANCE - 1) ; modulus 16
+        beq @done
+        
         cmp #(FROGGY_JUMP_DISTANCE / 2) ; half the grid on which the frog moves
         ; based on which grid line is closer inc/dec towards that grid line
-        ; worst case this takes 8 frames which is the time it takes for the frog to make a jump (DISTANCE 16 / SPEED 2 = FRAMES 8)
         bcs @right
+        ; worst case this takes 8 frames which is the time it takes for the frog to make a jump (DISTANCE 16 / SPEED 2 = FRAMES 8)
             ; closer towards the grid line on the left, move towards there
             dec froggy_x_pos, x
             rts
         @right:
             ; closer towards the grid line on the right, move towards there
             inc froggy_x_pos, x
-
-    @done:
-    rts
-.endproc
-
-.proc choose_jump_frame
-    lda froggy_state, x
-    and #(FROGGY_DIRECTION_LEFT | FROGGY_DIRECTION_RIGHT)
-    bne @done ; if we are moving sideways we cannot land on a log or jump of a log so our froggy_grid_origin also cant change
-
-
-    ; set up input parameters for is_point_in_log
-    lda froggy_x_pos, x
-    clc
-    adc #(FROGGY_SIZE / 2)
-    sta box_x ; center of the frog (does not change in a vertical jump)
-    
-    lda froggy_state, x
-    and #FROGGY_DIRECTION_UP
-    beq @down
-        ; moving up
-        lda froggy_y_pos, x
-        sec
-        sbc #(FROGGY_JUMP_DISTANCE - FROGGY_SIZE / 2) ; calculate the center of the frog where it will land after the jump
-        jmp @set_y_parameter
-    @down:
-        ; moving down
-        lda froggy_y_pos, x 
-        clc
-        adc #(FROGGY_JUMP_DISTANCE + FROGGY_SIZE / 2) ; calculate the center of the frog where it will land after the jump
-    @set_y_parameter:
-    sta box_y ; store the landing y coordinate in the input parameter
-
-    jsr is_point_in_log ; the y register will now contain the log idx of the log where out landing position will be after the jump
-    tya
-    sta froggy_log_target, x ; store the target log that the frog is jump towards
 
     @done:
     rts
