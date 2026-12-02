@@ -19,9 +19,6 @@ cars_speed: .res NUMBER_OF_CARS
 ; bit 0: left 0 / right 1
 cars_config_flags: .res NUMBER_OF_CARS
 
-.segment "OAM"
-oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
-
 .segment "CODE"
 
 .macro init_car     index, pos_x, pos_y, speed, config
@@ -147,19 +144,20 @@ update_car:
 
 .proc draw_cars
     ldx #0 ; car index
-    ldy #0 ; oam offset
+    ldy #0 ; oam offset, restart every frame
+    sty next_oam_sprite
 
 @draw_car:
     ; Update positions
     lda cars_y_pos, X; y-coord
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_Y, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_Y, Y
 
     lda cars_x_pos, X; x-coord
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_X, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_X, Y
     clc
     adc #8 ; offset by 1 tile
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_X, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_X, Y
 
     lda cars_config_flags, X
 
@@ -170,38 +168,37 @@ update_car:
 @draw_facing_left:
     ; Left sprite
     lda #CHAR_CAR_FRONT
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_INDEX, Y
     lda #CAR_PALETTE_INDEX
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
     ; Right sprite
     lda #CHAR_CAR_BACK
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_INDEX, Y
     lda #CAR_PALETTE_INDEX
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
     jmp @after_drawing
 @draw_facing_right:
     ; Left sprite
     lda #CHAR_CAR_BACK
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_INDEX, Y
     lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
-    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
     ; Right sprite
     lda #CHAR_CAR_FRONT
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_INDEX, Y
     lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
-    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
+    sta oam + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
 @after_drawing:
+    ; a car uses 2 sprites
+    next_sprite
+    next_sprite
+    ldy next_oam_sprite
+
     inx
-
-    tya
-    clc
-    adc #CAR_OAM_SIZE
-    tay
-
     cpx #NUMBER_OF_CARS
     bne @draw_car
 
