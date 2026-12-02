@@ -150,7 +150,7 @@ clear_ram:
 	bne clear_ram
 
 	; place all sprites offscreen at Y=255
-	jsr init_oam
+	jsr reset_sprites
 	
 ; wait for second vBlank
 wait_vblank2:
@@ -326,6 +326,7 @@ textloop:
 	not_paused:
 
 	jsr update_frogs; update position and direction of all frogs
+	jsr reset_sprites ; start filling OAM from the beginning
 	jsr draw_frogs ; update OAM sprites of froggy
 
 	jsr update_cars ; move cars around

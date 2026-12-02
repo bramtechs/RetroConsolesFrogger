@@ -29,11 +29,17 @@ SPR_ATTRIBUTES = $02 ; Sprite attribute
 next_oam_sprite: 		.res 1; offset in bytes
 
 .segment "OAM"
-oam: 				.res SPRITE_COUNT
+oam: 				.res SPRITE_COUNT * BYTES_PER_SPRITE
 
 .segment "CODE"
 
-.proc init_oam
+.macro next_sprite
+	.repeat 4
+	inc next_oam_sprite
+	.endrepeat
+.endmacro
+
+.proc reset_sprites
 	; place all sprites offscreen at Y=255
 	lda #255
 	ldx #0
@@ -45,7 +51,11 @@ clear_oam:
 	inx
 	bne clear_oam
 
-	rts
+	next_sprite
+	; HACK: start offset needs to stay even or frogs 
+	; and cars will write past the end of the OAM
+	next_sprite
+
 .endproc
 
 .proc transfer_oam
@@ -57,12 +67,6 @@ clear_oam:
 
 	rts
 .endproc
-
-.macro next_sprite
-	.repeat 4
-	inc next_oam_sprite
-	.endrepeat
-.endmacro
 
 .segment "RODATA"
 default_palette:

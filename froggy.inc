@@ -53,8 +53,6 @@ SPRITES_PER_FROGGY = 2
 FROGGY_LEFT_OFFSET = 0
 FROGGY_RIGHT_OFFSET = 4
 
-OAM_OFFSET_BETWEEN_FROGS = 8
-
 .segment "ZEROPAGE"
 froggy_x_pos:              .res 2 ; x pos of froggy
 froggy_y_pos: 	           .res 2 ; y pos of froggy
@@ -71,9 +69,6 @@ froggy_state:              .res 2 ; bit 0-3 : direction of the frog is moving
 
 froggy_self:               .res 1 ; index of the frog currently being checked in resolve_collisions_frogs (cant store in x because cant compare x with y)
 froggy_spritesheet_offset: .res 1 ; 0 when idle, FROGGY_JUMP_ANIMATION_OFFSET while jumping
-
-.segment "OAM"
-oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
 .segment "CODE"
 
@@ -588,32 +583,29 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 ; DRAWING CODE
 ;*****************************************************************
 .proc draw_frogs
-    jsr update_sprite_directions ; let the sprites face in the correct diretion based on froggy_state flags
-
     ldx #0 ; froggy index
-    ldy #0 ; oam offset of frogs
-    @froggy_position_draw_loop:
-        ; store the the position values to the OAM
+    @draw_frog:
+        ldy next_oam_sprite ; oam offset of this frog
+
+        jsr draw_frog_direction ; let the sprites face in the correct direction based on froggy_state flags
 
         lda froggy_x_pos, x ; get this froggy x pos
-        sta oam_froggy + FROGGY_LEFT_OFFSET  + SPR_X, y ; put into left sprite
+        sta oam + FROGGY_LEFT_OFFSET  + SPR_X, y ; put into left sprite
         clc
         adc #8 ; offset right sprite by 8 pixels
-        sta oam_froggy + FROGGY_RIGHT_OFFSET + SPR_X, y ; put into right sprite
+        sta oam + FROGGY_RIGHT_OFFSET + SPR_X, y ; put into right sprite
 
         lda froggy_y_pos, x ; get this froggy y pos
-        sta oam_froggy + FROGGY_LEFT_OFFSET  + SPR_Y, y ; put into left sprite
-        sta oam_froggy + FROGGY_RIGHT_OFFSET + SPR_Y, y ; put into right sprite
+        sta oam + FROGGY_LEFT_OFFSET  + SPR_Y, y ; put into left sprite
+        sta oam + FROGGY_RIGHT_OFFSET + SPR_Y, y ; put into right sprite
 
-        ; go to the next froggy by updating the OAM offset and the player index
-        tya
-        clc
-        adc #OAM_OFFSET_BETWEEN_FROGS
-        tay
+        ; a frog uses 2 sprites
+        next_sprite
+        next_sprite
 
         inx
         cpx players_amount
-        bne @froggy_position_draw_loop
+        bne @draw_frog
     rts
 .endproc
 
@@ -625,13 +617,15 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     lda #tile_idx
     clc
     adc froggy_spritesheet_offset      ; idle or jump pose
-    sta oam_froggy + slot + SPR_INDEX, y
+    sta oam + slot + SPR_INDEX, y
     txa            ; player index is the pallete
     ora #attribute ; add the flip bits
-    sta oam_froggy + slot + SPR_ATTRIBUTES, y
+    sta oam + slot + SPR_ATTRIBUTES, y
 .endmacro
 
-.proc update_sprite_directions
+; sets the tiles and attributes of one frog, every frame because its OAM slot is not fixed
+; X = frog index, Y = oam offset (both preserved)
+.proc draw_frog_direction
     ; TODO: check if we can create an init for the tile_idx
     
     FACING_UP_IDX = $01
@@ -643,73 +637,52 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     TOP_LEFT_FACING_RIGHT_IDX    = 2
     BOTTOM_LEFT_FACING_RIGHT_IDX = 3
 
-    ldx #0
-    ldy #0
-    @froggy_look_loop:
-        ; Oleg's code; pick idle or jump pose for this frog
-        lda froggy_state, x
-        and #FROGGY_IS_MOVING
+    ; Oleg's code; pick idle or jump pose for this frog
+    lda froggy_state, x
+    and #FROGGY_IS_MOVING
 
-        beq :+
-            lda #FROGGY_JUMP_ANIMATION_OFFSET
-        :
-        sta froggy_spritesheet_offset
+    beq :+
+        lda #FROGGY_JUMP_ANIMATION_OFFSET
+    :
+    sta froggy_spritesheet_offset
 
-        ; Jens' code
-        lda #FROGGY_IS_RETURNING_FROM_COLLISION
-        and froggy_state, x
-        beq :+ 
-            jmp @end_look_this_player
-        :
+    ; Jens' code
+    lda froggy_state, x
+    and #FROGGY_DIRECTION_UP
+    beq :+
+        set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_UP_IDX, 0
+        set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_UP_IDX, AFLAG_FLIP_X
 
-        lda froggy_state, x
-        and #FROGGY_DIRECTION_UP
-        beq :+
-            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_UP_IDX, 0
-            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_UP_IDX, AFLAG_FLIP_X
+        jmp @end_look_this_player
+    :
 
-            jmp @end_look_this_player
-        :
+    lda froggy_state, x
+    and #FROGGY_DIRECTION_DOWN
+    beq :+
+        set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_UP_IDX, AFLAG_FLIP_Y
+        set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_UP_IDX, AFLAG_FLIP_Y | AFLAG_FLIP_X
 
-        lda froggy_state, x
-        and #FROGGY_DIRECTION_DOWN
-        beq :+
-            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_UP_IDX, AFLAG_FLIP_Y
-            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_UP_IDX, AFLAG_FLIP_Y | AFLAG_FLIP_X
+        jmp @end_look_this_player
+    :
 
-            jmp @end_look_this_player
-        :
-
-        lda froggy_state, x
-        and #FROGGY_DIRECTION_LEFT
-        beq :+
-            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_RIGHT_TOP_IDX,    AFLAG_FLIP_X
-            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_RIGHT_BOTTOM_IDX, AFLAG_FLIP_X
-            
-            jmp @end_look_this_player
-        :
-
-        lda froggy_state, x
-        and #FROGGY_DIRECTION_RIGHT
-        beq :+
-            set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_RIGHT_BOTTOM_IDX, 0
-            set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_RIGHT_TOP_IDX,    0
-
-            jmp @end_look_this_player
-        :
+    lda froggy_state, x
+    and #FROGGY_DIRECTION_LEFT
+    beq :+
+        set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_RIGHT_TOP_IDX,    AFLAG_FLIP_X
+        set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_RIGHT_BOTTOM_IDX, AFLAG_FLIP_X
         
-        @end_look_this_player:
+        jmp @end_look_this_player
+    :
 
-        tya
-        clc
-        adc #OAM_OFFSET_BETWEEN_FROGS
-        tay
+    lda froggy_state, x
+    and #FROGGY_DIRECTION_RIGHT
+    beq :+
+        set_froggy_sprite_slot FROGGY_LEFT_OFFSET,  FACING_RIGHT_BOTTOM_IDX, 0
+        set_froggy_sprite_slot FROGGY_RIGHT_OFFSET, FACING_RIGHT_TOP_IDX,    0
 
-        inx
-        cpx players_amount
-        beq :+ 
-            jmp @froggy_look_loop
-        :
-
+        jmp @end_look_this_player
+    :
+    
+    @end_look_this_player:
     rts
 .endproc
