@@ -1,3 +1,6 @@
+# Note
+**Important:** Set your emulator to PAL mode!
+
 # Requirements
 - Quality
 - Sound
