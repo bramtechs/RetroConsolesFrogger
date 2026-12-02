@@ -33,12 +33,6 @@ oam: 				.res SPRITE_COUNT
 
 .segment "CODE"
 
-.macro next_sprite
-	.repeat 4
-	inc next_oam_sprite
-	.endrepeat
-.endmacro
-
 .proc init_oam
 	; place all sprites offscreen at Y=255
 	lda #255
@@ -55,16 +49,20 @@ clear_oam:
 .endproc
 
 .proc transfer_oam
-	lda #%10101000 ; set horizontal nametable increment
-	sta PPU_CONTROL 
-	lda PPU_STATUS
-	lda #$3F ; set PPU address to $3F00
-	sta PPU_VRAM_ADDRESS2
-	stx PPU_VRAM_ADDRESS2
-	ldx #0 ; transfer the 32 bytes to VRAM
+	; transfer sprite OAM data using DMA
+	ldx #0
+	stx PPU_SPRRAM_ADDRESS
+	lda #>oam
+	sta SPRITE_DMA
 
 	rts
 .endproc
+
+.macro next_sprite
+	.repeat 4
+	inc next_oam_sprite
+	.endrepeat
+.endmacro
 
 .segment "RODATA"
 default_palette:
