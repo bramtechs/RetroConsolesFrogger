@@ -1,5 +1,3 @@
-.include "spritedefs.inc"
-
 NUMBER_OF_CARS = 7
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
@@ -146,11 +144,10 @@ update_car:
 ; DRAWING CARS
 ; ========================
 
-.proc draw_cars
-    ldx #0 ; car index
-    ldy #0 ; oam offset
-
-@draw_car:
+; X register is index of the car to draw
+; Y oam offset to draw at
+.proc draw_car
+    ; Update positions
     lda cars_y_pos, X; y-coord
     sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y
@@ -195,6 +192,16 @@ update_car:
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 
 @after_drawing:
+    rts
+.endproc
+
+.proc draw_cars
+    ldx #0 ; car index
+    ldy #0
+
+@draw_car:
+    jsr draw_car
+
     inx
 
     tya
