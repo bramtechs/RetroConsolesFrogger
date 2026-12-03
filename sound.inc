@@ -4,7 +4,8 @@
 FAMISTUDIO_CFG_EXTERNAL       = 1
 FAMISTUDIO_CFG_PAL_SUPPORT    = 1
 FAMISTUDIO_CFG_NTSC_SUPPORT   = 1
-FAMISTUDIO_CFG_DPCM_SUPPORT   = 0
+FAMISTUDIO_CFG_DPCM_SUPPORT   = 1
+FAMISTUDIO_DPCM_OFF           = $c000 ; must match the DPCM segment in frogger.cfg
 FAMISTUDIO_CFG_SFX_SUPPORT    = 1
 FAMISTUDIO_CFG_SFX_STREAMS    = 2 ; amount of sfx that can play at once
 FAMISTUDIO_CFG_EQUALIZER      = 0
@@ -30,6 +31,9 @@ FAMISTUDIO_USE_RELEASE_NOTES  = 0
 SFX_JUMP = 0
 SFX_BUMP = 1
 
+; --- DPCM sample numbers (position in sfx_samples, starts at 1) ---
+SAMPLE_SQUASH = 1
+
 ; --- music numbers (position in the FamiStudio SFX export) ---
 MUSIC_MAIN = 0
 
@@ -43,6 +47,12 @@ MUSIC_MAIN = 0
 	ldx #<music_data_frogger_music
 	ldy #>music_data_frogger_music
 	jsr famistudio_init
+
+	; use our own DPCM sample table instead of the one from the song
+	lda #<(sfx_samples - 4)
+	sta famistudio_dpcm_list_lo
+	lda #>(sfx_samples - 4)
+	sta famistudio_dpcm_list_hi
 
 	ldx #<sounds ; sound effect table from jump-sfx.inc
 	ldy #>sounds
@@ -91,6 +101,26 @@ MUSIC_MAIN = 0
 	lda #SFX_BUMP
 	ldx #FAMISTUDIO_SFX_CH0
 	jsr famistudio_sfx_play
+
+	pla
+	tax
+	pla
+	tay
+	rts
+.endproc
+
+;*****************************************************************
+; play_squash_sfx - play the squash sample (DPCM)
+; A is changed, X and Y are saved and restored
+;*****************************************************************
+.proc play_squash_sfx
+	tya
+	pha
+	txa
+	pha
+
+	lda #SAMPLE_SQUASH
+	jsr famistudio_sfx_sample_play
 
 	pla
 	tax
