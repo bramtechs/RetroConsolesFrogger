@@ -1,6 +1,6 @@
 .include "spritedefs.inc"
 
-NUMBER_OF_CARS = 9
+NUMBER_OF_CARS = 7
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
@@ -40,12 +40,10 @@ cars_config_flags: .res NUMBER_OF_CARS
     init_car 0,     60,  (16*8), 1, %00000001
     init_car 1,     120,  (16*8), 1, %00000001
     init_car 2,     160,  (16*8), 1, %00000001
-    init_car 3,     180,  (16*8), 1, %00000001
-    init_car 4,     220,  (16*8), 1, %00000001
-    init_car 5,     100, (18*8), 1, %00000000
-    init_car 6,     20,  (20*8), 1, %00000001
-    init_car 7,     5,   (22*8), 1, %00000001
-    init_car 8,     200, (24*8), 1, %00000000
+    init_car 3,     100, (18*8), 1, %00000000
+    init_car 4,     20,  (20*8), 1, %00000001
+    init_car 5,     5,   (22*8), 1, %00000001
+    init_car 6,     200, (24*8), 1, %00000000
 
     rts
 .endproc
