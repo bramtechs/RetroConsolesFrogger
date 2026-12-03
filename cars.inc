@@ -144,11 +144,10 @@ update_car:
 ; DRAWING CARS
 ; ========================
 
-.proc draw_cars
-    ldx #0 ; car index
-    ldy next_oam_sprite ; oam offset, continue after the sprites already drawn
+; X register is index of the car to draw
+.proc draw_car
+    ldy next_oam_sprite
 
-@draw_car:
     ; Update positions
     lda cars_y_pos, X; y-coord
     sta oam + CAR_LEFT_OFFSET + SPR_Y, Y
@@ -197,7 +196,15 @@ update_car:
     ; a car uses 2 sprites
     next_sprite
     next_sprite
-    ldy next_oam_sprite
+    
+    rts
+.endproc
+
+.proc draw_cars
+    ldx #0 ; car index
+
+@draw_car:
+    jsr draw_car
 
     inx
     cpx #NUMBER_OF_CARS
