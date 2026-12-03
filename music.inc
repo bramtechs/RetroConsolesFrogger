@@ -68,29 +68,29 @@ music_data_frogger_music:
 	.word @song0ch1loop
 @song0ch2:
 @song0ch2loop:
-	.byte $8b, $80, $25, $ff, $b1, $eb, $29, $d1, $8b, $27, $ff, $b1, $8b, $29, $ff, $b1, $8b, $25, $ff, $b1, $ff, $bf, $97, $00
-	.byte $ff, $a5, $ff, $8f, $50, $ed, $31, $3e, $95, $00, $95, $42
+	.byte $ff, $bf, $ff, $bf, $ff, $bf, $ff, $bf, $ff, $bf, $ff, $bf, $ff, $bf, $ff, $8f, $80, $50, $ed, $31, $3e, $95, $00, $95
+	.byte $42
 	.word @song0ch2loop
 @song0ch3:
 @song0ch3loop:
 	.byte $82
-@song0ref175:
+@song0ref164:
 	.byte $31, $89, $31, $89, $00, $89, $2f, $89, $00, $89, $31, $89, $00, $89, $2f, $89, $00, $89, $31, $89, $00, $89, $2f, $89
 	.byte $00, $89, $31, $89, $00, $89, $2f, $89
 	.byte $41, $20
-	.word @song0ref175
+	.word @song0ref164
 	.byte $41, $20
-	.word @song0ref175
+	.word @song0ref164
 	.byte $41, $20
-	.word @song0ref175
+	.word @song0ref164
 	.byte $41, $20
-	.word @song0ref175
+	.word @song0ref164
 	.byte $41, $20
-	.word @song0ref175
+	.word @song0ref164
 	.byte $41, $20
-	.word @song0ref175
+	.word @song0ref164
 	.byte $41, $11
-	.word @song0ref175
+	.word @song0ref164
 	.byte $dd, $42
 	.word @song0ch3loop
 @song0ch4:
