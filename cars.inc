@@ -150,7 +150,7 @@ update_car:
     ldx #0 ; car index
     ldy #0 ; oam offset
 
-@draw_car
+@draw_car:
     lda cars_y_pos, X; y-coord
     sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y

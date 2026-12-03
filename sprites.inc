@@ -16,55 +16,43 @@ AFLAG_PRIORITY = %00100000
 AFLAG_FLIP_X = %01000000
 AFLAG_FLIP_Y = %10000000
 
-BYTES_PER_SPRITE = 4
-SPRITE_COUNT = 64
-
 SPR_X = $03 ; Sprite X (left)
 SPR_Y = $00 ; Sprite Y (top + 1)
 SPR_INDEX = $01 ; Sprite index
 SPR_ATTRIBUTES = $02 ; Sprite attribute
 
-; used for sprite cycling. 
-.segment "ZEROPAGE"
-next_oam_sprite: 		.res 1; offset in bytes
+.mac load_sprite index, offset ; Assumes Y/X is incremented by 4 every time when substituting index for it
+	.assert offset <= $03, error, "Offset out of range"
+	.if .xmatch({index}, x) || .xmatch({index}, y)
+		lda oam + (offset), index ; Assumes Y/X are incremented by 4 every time
+	.else
+    	lda oam + ((index * 4) + offset)
+	.endif
+.endmac
 
-.segment "OAM"
-oam: 				.res SPRITE_COUNT
+.mac load_sprite_at addr, offset
+	.assert (addr) >= oam && addr < oam + $FF, error, "Specified address not in OAM"
+	load_sprite ((addr)-oam), offset
+.endmac
 
-.segment "CODE"
+.mac store_sprite_at addr, offset, value
+	.assert (addr) >= oam && addr < oam + $FF, error, "Specified address not in OAM"
+	store_sprite ((addr)-oam), offset, value
+.endmac
 
-.macro next_sprite
-	.repeat 4
-	inc next_oam_sprite
-	.endrepeat
-.endmacro
+.mac store_sprite index, offset, value ; Assumes Y/X is incremented by 4 every time when substituting index for it
+    .ifnblank value
+    lda value ; Load value into A if provided
+    .endif
 
-.proc init_oam
-	; place all sprites offscreen at Y=255
-	lda #255
-	ldx #0
-clear_oam:
-	sta oam,x
-	inx
-	inx
-	inx
-	inx
-	bne clear_oam
+    .assert offset <= $03, error, "Offset out of range"
+	.if .xmatch({index}, x) || .xmatch({index}, y)
+		sta oam + (offset), index
+	.else
+    	sta oam + ((index * 4) + offset)
+	.endif
+.endmac
 
-	rts
-.endproc
-
-.proc transfer_oam
-	lda #%10101000 ; set horizontal nametable increment
-	sta PPU_CONTROL 
-	lda PPU_STATUS
-	lda #$3F ; set PPU address to $3F00
-	sta PPU_VRAM_ADDRESS2
-	stx PPU_VRAM_ADDRESS2
-	ldx #0 ; transfer the 32 bytes to VRAM
-
-	rts
-.endproc
 
 .segment "RODATA"
 default_palette:
