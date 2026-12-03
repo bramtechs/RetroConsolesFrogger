@@ -148,6 +148,7 @@ froggy_spritesheet_offset: .res 1 ; 0 when idle, FROGGY_JUMP_ANIMATION_OFFSET wh
     bcs :+
 
     ; if the center of the frog is in a water lane
+    jsr play_drop_sfx
     jsr respawn_froggy
     jmp @next_player
     :

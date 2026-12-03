@@ -24,7 +24,9 @@ sounds:
 ; DPCM samples, played with famistudio_sfx_sample_play
 sfx_samples: ; start_addresss, 			   length,  speed,  starting level
 	.byte $00+.lobyte(FAMISTUDIO_DPCM_PTR),$72,     $0f,    $40 ; 1 = squash
-
+	.byte $1D+.lobyte(FAMISTUDIO_DPCM_PTR),$3B,     $0f,    $40 ; 2 = drop
+	
 .segment "DPCM"
 	.incbin "squash.dmc"
+	.incbin "drop.dmc"
 .segment "CODE"

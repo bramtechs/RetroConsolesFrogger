@@ -33,6 +33,7 @@ SFX_BUMP = 1
 
 ; --- DPCM sample numbers (position in sfx_samples, starts at 1) ---
 SAMPLE_SQUASH = 1
+SAMPLE_DROP = 2
 
 ; --- music numbers (position in the FamiStudio SFX export) ---
 MUSIC_MAIN = 0
@@ -120,6 +121,26 @@ MUSIC_MAIN = 0
 	pha
 
 	lda #SAMPLE_SQUASH
+	jsr famistudio_sfx_sample_play
+
+	pla
+	tax
+	pla
+	tay
+	rts
+.endproc
+
+;*****************************************************************
+; play_drop_sfx - play the drop sample (DPCM)
+; A is changed, X and Y are saved and restored
+;*****************************************************************
+.proc play_drop_sfx
+	tya
+	pha
+	txa
+	pha
+
+	lda #SAMPLE_DROP
 	jsr famistudio_sfx_sample_play
 
 	pla
