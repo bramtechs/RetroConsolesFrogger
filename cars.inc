@@ -12,9 +12,6 @@ CAR_PALETTE_INDEX = 2
 CHAR_CAR_FRONT = $0D
 CHAR_CAR_BACK = $0F
 
-.segment "ZEROPAGE"
-car_draw_start_index: .res 1
-
 .segment "BSS"
 cars_x_pos: .res NUMBER_OF_CARS
 cars_y_pos: .res NUMBER_OF_CARS
@@ -198,33 +195,19 @@ update_car:
     ; a car uses 2 sprites
     next_sprite
     next_sprite
-
+    
     rts
 .endproc
 
 .proc draw_cars
-    ldx car_draw_start_index ; car index
+    ldx #0 ; car index
 
-@loop_start:
+@draw_car:
     jsr draw_car
-    
+
     inx
     cpx #NUMBER_OF_CARS
-    bne @skip_wrap
-    ldx #0
-@skip_wrap:
+    bne @draw_car
 
-    cpx car_draw_start_index
-    bne @loop_start
-
-; done drawing all cars
-    inc car_draw_start_index
-    ldx car_draw_start_index
-    cpx #NUMBER_OF_CARS
-    bne @skip_wrap2
-    lda #0
-    sta car_draw_start_index
-
-@skip_wrap2:
     rts
 .endproc
