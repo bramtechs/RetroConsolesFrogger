@@ -58,6 +58,7 @@ OAM_OFFSET_BETWEEN_FROGS = 8
 .segment "ZEROPAGE"
 froggy_x_pos:              .res 2 ; x pos of froggy
 froggy_y_pos: 	           .res 2 ; y pos of froggy
+
 froggy_moved_this_jump:    .res 2 ; the amount of pixels froggy moved since the start of the jump
 froggy_input:              .res 1 ; the inputs that froggy uses to decide where to go 
                                   ; gets checked right before updating the frog so 1 variable is enough for all frogs
@@ -139,9 +140,29 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
     ; after all players have updated position resolve collision between them
     jsr resolve_collisions_frogs
+    jsr resolve_hit_edge ; checks if the frog hits the edge and is going to wrap around the screen, if it did kill froggy
     jsr update_nests
     jsr handle_frog_water_collision
 
+    rts
+.endproc
+
+.proc resolve_hit_edge
+    ldx #0
+    @frog_loop:
+        lda froggy_x_pos, x
+
+        cmp #FROGGY_MAX_X_POS + 1
+        bcc @next_frog
+
+        ; if the x pos of the frog is larger the the FROGGY_MAX_X_POS, we are clipping through the edge of the screen
+        ; so we kill the frog
+        jsr respawn_froggy
+        
+        @next_frog:
+        inx
+        cpx players_amount
+        bne @frog_loop
     rts
 .endproc
 
