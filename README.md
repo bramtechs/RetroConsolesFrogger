@@ -14,16 +14,9 @@
 ## Unassigned
 - [ ] (requirement) Proper restart
 - [ ] (requirement) Score
-- [ ] (optional) Scrolling
 - [ ] (optional) Player death animation
-- [ ] static obstacles like fire hydrants or smth
 
 ## small fixes that need to happen
-- [ ] flower sprite groter
-- [ ] music fucked
-- [ ] bumb sound too silent
-- [ ] snapping
-      
 
 ## Jens
 - [x] Controller input
@@ -31,18 +24,18 @@
 - [x] Map boundaries for froggy (not being able to jump outside the screen)
 - [x] 2 Player Mode
 - [x] Logs
-- [ ] Player moves on logs
+- [x] Player moves on logs
 
 ## Oleg
 - [x] Road background tiles
 - [x] Sound
 - [x] Player jump animation
 - [x] Pause
-- [ ] Nests
+- [x] Nests
 
 ## Julian
-- [ ] Sprite rendering
-- [ ] 8x16 sprites
+- [x] Sprite rendering
+- [x] 8x16 sprites
 - [ ] Main Menu & Game Over
 
 ## Bram
