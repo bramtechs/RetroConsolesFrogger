@@ -281,23 +281,6 @@ paletteloop:
  	jsr clear_nametable
 	jsr init_background
 
- 	; draw some text on the screen
- 	lda PPU_STATUS ; reset address latch
- 	lda #$20 ; set PPU address to $208A (Row = 4, Column = 10)
- 	sta PPU_VRAM_ADDRESS2
- 	lda #$8A
- 	sta PPU_VRAM_ADDRESS2
-
- 	ldx #0
-textloop:
-	lda welcome_txt, x
-	sta PPU_VRAM_IO
-	inx
-	cmp #0
-	beq :+
-	jmp textloop
- 	:
-
 	; TODO move to main menuu selection screen or something
 	lda #2
 	sta players_amount 
@@ -386,5 +369,3 @@ textloop:
  	rts
  .endproc
 
-welcome_txt:
-.byte 'F','R','O','G', 'G', 'Y', ' ', 'T','H','E', " ", "F", "R", "O", "G", 0

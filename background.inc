@@ -31,8 +31,10 @@ TILE_PAVEMENT_TOP       = 4
 TILE_PAVEMENT_BOTTOM    = 5
 TILE_RIVER_0            = 6
 TILE_RIVER_1            = 7
-TILE_NEST_EMPTY         = 12 ; black square
-TILE_NEST_FILLED        = 13 ; same square in a different color (placeholder for the real frog art)
+TILE_NEST_FILLED_TL     = 12
+TILE_NEST_FILLED_TR     = 13
+TILE_NEST_FILLED_BL     = 14
+TILE_NEST_FILLED_BR     = 15
 
 TILE_GRASS_ANY  = $FF; algorithm will pick a grass tile
 TILE_GRASS_0    = 1; looks the same as road neutral, just needs different palette
@@ -42,6 +44,7 @@ TILE_GRASS_2    = 11; detail 2 (flower)
 .proc init_background
     jsr copy_background_nametable
     jsr copy_background_attribute_table
+    jsr draw_hedge              ; closed nest tiles over tile rows 2-3
 
 	; rivers rows start with offset time
     ldy #0
@@ -183,8 +186,8 @@ TILE_GRASS_2    = 11; detail 2 (flower)
 ; My beautiful nametable pillar
 .segment "RODATA"
 background_rows:
-    .byte TILE_GRASS_ANY; 0
-    .byte TILE_GRASS_ANY
+    .byte TILE_ZERO; 0
+    .byte TILE_ZERO
     .byte TILE_GRASS_ANY
     .byte TILE_GRASS_ANY
 
@@ -230,7 +233,7 @@ background_rows:
 background_attribs:
     ; the same attributes are used for the whole row in our case
     
-    .byte %10101010; 0
+    .byte %11111010; 0 (tile rows 2-3 = nests, bottom half uses palette 3, rows 0-1 stay palette 2)s
     .byte %01011010; 1
     .byte %01010101; 2 (tile rows 10-11 = river, bottom half)
     .byte %00000101; 3 (tile rows 12-13 = river, top half)

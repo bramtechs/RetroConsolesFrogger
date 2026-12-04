@@ -60,7 +60,7 @@ default_palette:
 pal_tile_0: .byte $0F,$2D,$28,$3D ; 0 (road tiles)
 pal_tile_1: .byte $0F,$21,$11,$17 ; 1 (river & log)
 pal_tile_2: .byte $0F,$09,$19,$16 ; 2 (grass)
-pal_tile_3: .byte $0F,$00,$10,$30 ; 
+pal_tile_3: .byte $0F,$27,$17,$07 ; 3 (nest)
 
 ; Sprites
 pal_sprite_0: .byte $0F,$1A,$2A,$20 ; 0 (froggy player 1)
