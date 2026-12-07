@@ -133,7 +133,17 @@ lives: .res 2
 .endproc
 
 .proc select_mode
-    
+    lda selection
+    bne @twoplayer
+
+    @singleplayer:
+        lda #1
+        sta players_amount
+        jmp @selection_end
+    @twoplayer:
+        lda #2
+        sta players_amount
+    @selection_end:
     rts
 .endproc
 
@@ -182,6 +192,7 @@ lives: .res 2
         ; Disable rendering
         lda #2
         sta nmi_ready
+        jsr select_mode
         ; jsr initialize_state ; very dangerous
     :
     ; Enable rendering yay

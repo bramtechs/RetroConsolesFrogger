@@ -300,6 +300,11 @@ irq:
 	
 	@state_active:
 		jsr init_background
+		; place our car sprites on the screen
+		jsr init_frogs ; initialize the frog position and direction
+		jsr init_cars
+		jsr init_logs
+		
 		rts
 	@state_menu: ; Mark menu for redraw
 		lda dirty_flags
@@ -386,11 +391,6 @@ irq:
  	; clear 1st name table
  	jsr clear_nametable
 	jsr initialize_state
-	
-	; place our car sprites on the screen
-	jsr init_frogs ; initialize the frog position and direction
-	jsr init_cars
-	jsr init_logs
 	
  	; get the screen to render
  	jsr ppu_update
