@@ -213,6 +213,8 @@ lives: .res 2
 .proc update_game_over
     lda #1
  	sta nmi_ready
+
+    jmp reset
     rts
 .endproc
 

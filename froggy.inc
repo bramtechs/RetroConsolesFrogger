@@ -405,10 +405,6 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 .endproc
 
 .proc respawn_froggy ; store player idx in X to select which froggy gets killed, in 1 player mode this is not necessary
-    ldy lives, x
-    dey
-    sty lives, x
-
     lda #UI_DIRTY ; update UI because at least SOMETHING must have changed
     ora dirty_flags
     sta dirty_flags

@@ -133,7 +133,7 @@ update_car:
     bcc @skip_froggy_hit
 
     jsr play_squash_sfx
-    jsr respawn_froggy; will use X as frog index
+    jsr hurt_froggy; will use X as frog index
 
 @skip_froggy_hit:
     inx
