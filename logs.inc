@@ -216,7 +216,7 @@ log_starting_pos_x:
 .byte 8 ,88, 168, 58, 123, 67, 42
 
 log_starting_pos_y: ; must equal lane nametable row * 8
-.byte 48 ,48 ,64, 64, 80, 80, 96
+.byte 32 ,32 ,48, 48, 64, 64, 80
 
 log_lane_offset: ; lane index * 64 (offset into lane_rows, must be multiple of 64)
 .byte 0, 0, 64, 64, 128, 128, 192
