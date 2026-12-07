@@ -568,7 +568,14 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     lda froggy_state, x
     and #<(~FROGGY_IS_ON_LOG)
     sta froggy_state, x ; turn the FROGGY_IS_ON_LOG state off
-    jsr snap_to_grid    ; not on a log so we ease towards the world grid
+
+    ; skip snapping to grid of when jumping into the nests
+    lda froggy_y_pos, x
+    cmp #(NEST_LOWEWST_Y_POS + FROGGY_SIZE)
+    bcc @skip_snap_to_grid
+        jsr snap_to_grid    ; not on a log so we ease towards the world grid
+    @skip_snap_to_grid:
+
     rts
 .endproc
 

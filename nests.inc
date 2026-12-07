@@ -11,6 +11,8 @@ NEST_TILE_WIDTH   = 2
 NEST_TILE_HEIGHT  = 2
 NEST_RESET_DELAY  = 90 ; frames between the last nest being filled and the nests being emptied again
 
+NEST_LOWEWST_Y_POS = 24 ; starting y level from the bottom in pixels
+
 .segment "ZEROPAGE"
 nest_filled:       .res NEST_COUNT ; 0 = empty, otherwise (player index + 1) of the frog that filled it
 nests_filled:      .res 1          ; how many nests are filled this round
