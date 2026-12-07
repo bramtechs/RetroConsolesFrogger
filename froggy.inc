@@ -377,7 +377,9 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     rts
 .endproc
 
-.proc respawn_froggy ; store player idx in X to select which froggy gets killed, in 1 player mode this is not necessary
+; store player idx in X to select which froggy gets killed,
+; in 1 player mode this is not necessary
+.proc respawn_froggy
     lda players_amount
     cmp #1 
     bne two_player_mode_respawn

@@ -17,6 +17,7 @@ oam: .res 0	; sprite OAM data
 .include "cars.inc"
 .include "water_lanes.inc"
 .include "logs.inc"
+.include "splats.inc"; keep after other sprite drawing files
 .include "background.inc"
 
 ;*****************************************************************
@@ -289,6 +290,7 @@ paletteloop:
 	jsr init_frogs ; initialize the frog position and direction
 	jsr init_cars
 	jsr init_logs
+	jsr init_splats
 	
  	; get the screen to render
  	jsr ppu_update
@@ -333,6 +335,8 @@ paletteloop:
 	jsr update_rivers ; advance river animation (drawn in NMI)
 	jsr update_logs ; move the logs
 	jsr water_lane_update ; calculate the tiles that need to be stored at the river
+
+	jsr draw_splats
 
  	; ensure our changes are rendered
  	lda #1

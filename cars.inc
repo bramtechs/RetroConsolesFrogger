@@ -120,17 +120,22 @@ update_car:
 
 @check_froggy:
     lda froggy_x_pos, x
+    sta next_splat_x
     clc
     adc #FROGGY_HITBOX_PADDING 
     sta box2_x
 
     lda froggy_y_pos, x
+    sta next_splat_y
     clc
     adc #FROGGY_HITBOX_PADDING 
     sta box2_y
 
     jsr aabb
     bcc @skip_froggy_hit
+    
+    stx next_splat_frog_index
+    jsr place_splat
 
     jsr play_squash_sfx
     jsr respawn_froggy; will use X as frog index
