@@ -74,9 +74,9 @@ lives: .res 2
 
 .segment "CODE"
 .proc draw_hud
-    lda #3
-    sta lives
-    sta lives+1
+    ;lda #3
+    ;sta lives
+    ;sta lives+1
 
     ldy #0
 
@@ -86,13 +86,22 @@ lives: .res 2
     move_ppu 0, 1
 
     @draw_lives:
-        lda lives, y
-        beq @live_loop_end ; Player is dead
-        tax
+        ldx #0
         @live_loop:
-            lda #TILE_UI_FROG
+            txa ; get current life index
+            cmp lives, y ; is current life index greater than lives?
+            bcs @no_life
+
+            @has_life:
+                lda #TILE_UI_FROG
+                jmp @end_life
+            @no_life:
+                lda #TILE_UI_FLY
+            @end_life:
             sta PPU_VRAM_IO
-            dex
+            
+            inx
+            cpx #FROGGY_1P_LIVES_MAX
             bne @live_loop
         @live_loop_end:
     
@@ -110,11 +119,6 @@ lives: .res 2
 
         jmp @draw_lives
     :
-
-    move_ppu <(SCREEN_TILE_WIDTH-get_size{txt_temp_score}), 0
-    ldx #0
-    draw_text txt_temp_score, x
-
     rts
 .endproc
 
@@ -130,6 +134,10 @@ lives: .res 2
     draw_selector 1
     draw_text txt_2player, x
     rts
+.endproc
+
+.proc draw_game_over
+    
 .endproc
 
 .proc select_mode
@@ -199,6 +207,12 @@ lives: .res 2
     lda #1
  	sta nmi_ready
     @end:
+    rts
+.endproc
+
+.proc update_game_over
+    lda #1
+ 	sta nmi_ready
     rts
 .endproc
 

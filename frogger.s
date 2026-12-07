@@ -198,6 +198,7 @@ wait_vblank2:
 	lda game_status
 	cmp next_status
 	beq @check_ready
+		; game_status is assumed to be transitioning
 		lda #0
 		sta PPU_MASK
 		jsr initialize_state
@@ -297,7 +298,7 @@ irq:
 	beq @state_menu
 	cmp #GAME_STATE_GAME_OVER
 	beq @state_game_over
-	
+
 	@state_active:
 		jsr init_background
 		; place our car sprites on the screen
@@ -313,7 +314,9 @@ irq:
 
 		rts
 	@state_game_over:
-
+		jsr famistudio_music_stop
+		jsr clear_nametable
+		jsr draw_game_over
 		rts
 .endproc
 
@@ -328,6 +331,7 @@ irq:
 	@state_active:
 		jsr water_lane_nmi_upload
 		jsr nest_nmi_upload
+		jsr draw_hud
 		rts
 	@state_menu:
 		lda #UI_DIRTY
@@ -341,12 +345,30 @@ irq:
 		sta dirty_flags ; clear dirty flags
 		rts
 	@state_game_over:
-
 		rts
+.endproc
+
+.proc check_game_over
+    ldx #0
+    @frog_loop:
+        lda lives, x
+        bne @frog_loop_end ; at least one froggy is still alive, so continue
+        inx
+        cpx players_amount
+        bne @frog_loop
+    @both_frogs_died:
+        lda #GAME_STATE_TRANSITIONING
+        sta game_status
+        lda #GAME_STATE_GAME_OVER
+        sta next_status
+    @frog_loop_end:
+    rts
 .endproc
 
 .proc gameplay_loop
 	jsr poll_inputs ; read the gamepad buttons
+	jsr sound_update
+
 	lda game_status
 	
 	cmp #GAME_STATE_MENU
@@ -355,7 +377,12 @@ irq:
 	beq @state_game_over
 
 	@state_active:
-		jsr sound_update
+		jsr check_game_over
+		;lda game_status
+		;cmp #GAME_STATE_ACTIVE
+		;beq :+
+		;	rts ; skip game logic
+		; :
 		jsr update_frogs; update position and direction of all frogs
 		jsr draw_frogs ; update OAM sprites of froggy
 		jsr update_cars ; move cars around
@@ -363,7 +390,7 @@ irq:
 		jsr update_rivers ; advance river animation (drawn in NMI)
 		jsr update_logs ; move the logs
 		jsr water_lane_update ; calculate the tiles that need to be stored at the river
-
+		
 		; Enable rendering
 		lda #1
  		sta nmi_ready
@@ -373,6 +400,7 @@ irq:
 		jsr update_selection
 		rts
 	@state_game_over:
+		jsr update_game_over
 		rts
 .endproc
 
