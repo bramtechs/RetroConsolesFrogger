@@ -18,11 +18,7 @@ oam: .res 0	; sprite OAM data
 .include "water_lanes.inc"
 .include "logs.inc"
 .include "background.inc"
-<<<<<<< Updated upstream
-=======
-.include "froggy.inc"
 .include "ui.inc"
->>>>>>> Stashed changes
 
 ;*****************************************************************
 ; Define NES control register values
