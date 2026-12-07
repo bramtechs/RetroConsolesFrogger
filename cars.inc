@@ -10,6 +10,9 @@ CAR_PALETTE_INDEX = 2
 CHAR_CAR_FRONT = $0D
 CHAR_CAR_BACK = $0F
 
+.segment "ZEROPAGE"
+start_car_draw_offset: .res 1
+
 .segment "BSS"
 cars_x_pos: .res NUMBER_OF_CARS
 cars_y_pos: .res NUMBER_OF_CARS
@@ -196,7 +199,7 @@ update_car:
 .endproc
 
 .proc draw_cars
-    ldx #0 ; car index
+    ldx start_car_draw_offset ; car index
     ldy #0
 
 @draw_car:
@@ -204,13 +207,29 @@ update_car:
 
     inx
 
+    ; overflow
+    cpx #NUMBER_OF_CARS
+    bne @skip
+    ldx #0
+@skip:
+
     tya
     clc
     adc #CAR_OAM_SIZE
     tay
 
-    cpx #NUMBER_OF_CARS
+    cpx start_car_draw_offset
     bne @draw_car
+
+    inc start_car_draw_offset
+    
+    ; overflow
+    lda start_car_draw_offset
+    cmp #NUMBER_OF_CARS
+    bne @skip2
+    lda #0
+    sta start_car_draw_offset
+@skip2:
 
     rts
 .endproc
