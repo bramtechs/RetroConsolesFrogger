@@ -13,11 +13,11 @@ oam: .res 0	; sprite OAM data
 .include "input.inc"
 .include "nests.inc"
 .include "levels.inc"
+.include "froggy.inc"; keep before cars.inc!
 .include "cars.inc"
 .include "water_lanes.inc"
 .include "logs.inc"
 .include "background.inc"
-.include "froggy.inc"
 
 ;*****************************************************************
 ; Define NES control register values
