@@ -6,10 +6,10 @@ LANE_COUNT     = 4 ; the amount of lanes in which logs moves
                    ; there can be at most 4 water lanes
 
 ; LANE_ROWS store at which y positon in tilemap units each row sits
-LANE0_ROW = 6  ; y = 64
-LANE1_ROW = 8  ; y = 80
-LANE2_ROW = 10 ; y = 96
-LANE3_ROW = 12 ; y = 96
+LANE0_ROW = 4  ; y = 64
+LANE1_ROW = 6  ; y = 80
+LANE2_ROW = 8 ; y = 96
+LANE3_ROW = 10 ; y = 96
 
 LANE_HEIGHT_PIXELS = 16
 

@@ -186,23 +186,23 @@ TILE_GRASS_2    = 11; detail 2 (flower)
 ; My beautiful nametable pillar
 .segment "RODATA"
 background_rows:
-    .byte TILE_ZERO; 0
+    .byte TILE_ZERO ; 0
     .byte TILE_ZERO
     .byte TILE_GRASS_ANY
     .byte TILE_GRASS_ANY
 
-    .byte TILE_GRASS_ANY; 1
-    .byte TILE_GRASS_ANY
-    .byte TILE_GRASS_ANY;
-    .byte TILE_GRASS_ANY
+    .byte TILE_RIVER_0; 1
+    .byte TILE_RIVER_0
+    .byte TILE_RIVER_0;
+    .byte TILE_RIVER_0
 
     .byte TILE_RIVER_0; 2
     .byte TILE_RIVER_0
     .byte TILE_RIVER_0;
     .byte TILE_RIVER_0
 
-    .byte TILE_RIVER_0; 3
-    .byte TILE_RIVER_0
+    .byte TILE_GRASS_ANY; 3
+    .byte TILE_GRASS_ANY
     .byte TILE_PAVEMENT_TOP
     .byte TILE_PAVEMENT_BOTTOM
 
@@ -234,9 +234,9 @@ background_attribs:
     ; the same attributes are used for the whole row in our case
     
     .byte %11111010; 0 (tile rows 2-3 = nests, bottom half uses palette 3, rows 0-1 stay palette 2)s
-    .byte %01011010; 1
+    .byte %01010101; 1
     .byte %01010101; 2 (tile rows 10-11 = river, bottom half)
-    .byte %00000101; 3 (tile rows 12-13 = river, top half)
+    .byte %00001010; 3 (tile rows 12-13 = river, top half)
     .byte %00000000; 4
     .byte %00000000; 5
     .byte %00000000; 6
