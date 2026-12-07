@@ -18,6 +18,11 @@ oam: .res 0	; sprite OAM data
 .include "water_lanes.inc"
 .include "logs.inc"
 .include "background.inc"
+<<<<<<< Updated upstream
+=======
+.include "froggy.inc"
+.include "ui.inc"
+>>>>>>> Stashed changes
 
 ;*****************************************************************
 ; Define NES control register values
@@ -202,7 +207,6 @@ wait_vblank2:
 	stx nmi_ready
 	jmp ppu_update_end
 cont_render:
-
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -224,8 +228,7 @@ loop:
 	cpx #32
 	bcc loop
 
-	jsr water_lane_nmi_upload
-	jsr nest_nmi_upload
+	jsr draw_state
 
 	; reset PPU scroll and nametable at end of NMI
 	lda #%10101000
@@ -264,8 +267,91 @@ irq:
 ;*****************************************************************
 ; Main application logic section includes the game loop
 ;*****************************************************************
- .segment "CODE"
- .proc main
+.segment "CODE"
+
+.proc initialize_state
+	lda game_status
+	
+	cmp #GAME_STATE_MENU
+	beq @state_menu
+	cmp #GAME_STATE_GAME_OVER
+	beq @state_game_over
+	
+	@state_active:
+		jsr init_background
+		rts
+	@state_menu: ; Mark menu for redraw
+		lda dirty_flags
+		ora #UI_DIRTY
+		sta dirty_flags
+
+		rts
+	@state_game_over:
+
+		rts
+.endproc
+
+.proc draw_state
+	lda game_status
+
+	cmp #GAME_STATE_MENU
+	beq @state_menu
+	cmp #GAME_STATE_GAME_OVER
+	beq @state_game_over
+	
+	@state_active:
+		jsr water_lane_nmi_upload
+		jsr nest_nmi_upload
+		rts
+	@state_menu:
+		lda #UI_DIRTY
+		bit dirty_flags
+		bpl :+
+			; Menu should be redrawn
+			jsr draw_menu
+		:
+
+		lda #0
+		sta dirty_flags ; clear dirty flags
+		rts
+	@state_game_over:
+
+		rts
+.endproc
+
+.proc gameplay_loop
+	lda game_status
+	
+	cmp #GAME_STATE_MENU
+	beq @state_menu
+	cmp #GAME_STATE_GAME_OVER
+	beq @state_game_over
+	
+	@state_active:
+		jsr sound_update
+
+ 		jsr poll_inputs ; read the gamepad buttons
+		jsr update_frogs; update position and direction of all frogs
+		jsr draw_frogs ; update OAM sprites of froggy
+		jsr update_cars ; move cars around
+		jsr draw_cars
+		jsr update_rivers ; advance river animation (drawn in NMI)
+		jsr update_logs ; move the logs
+		jsr water_lane_update ; calculate the tiles that need to be stored at the river
+		rts
+	@state_menu:
+		rts
+	@state_game_over:
+		rts
+.endproc
+
+.proc main
+	; TODO
+	lda #2
+	sta players_amount 
+	
+	lda #GAME_STATE_MENU
+	sta game_status
  	; main application - rendering is currently off
 
  	; initialize palette table
@@ -279,11 +365,7 @@ paletteloop:
 
  	; clear 1st name table
  	jsr clear_nametable
-	jsr init_background
-
-	; TODO move to main menuu selection screen or something
-	lda #2
-	sta players_amount 
+	jsr initialize_state
 	
 	; place our car sprites on the screen
 	jsr init_frogs ; initialize the frog position and direction
@@ -298,41 +380,12 @@ paletteloop:
 	jsr play_music
 
  mainloop:
- 	; skip updating if and change has not been drawn
+ 	; skip updating if a change has not been drawn
  	lda nmi_ready
  	cmp #0
  	bne mainloop
 
-	jsr sound_update
-
- 	jsr poll_inputs ; read the gamepad buttons
-
-	; toggle pause when either player presses start
-	lda buttons_pressed
-	ora buttons_pressed+1
-	and #PAD_START
-	beq no_toggle
-		lda paused
-		eor #1
-		sta paused
-		jsr famistudio_music_pause
-	no_toggle:
-		lda paused
-		beq not_paused
-			lda #1
-			sta nmi_ready
-			jmp mainloop
-	not_paused:
-
-	jsr update_frogs; update position and direction of all frogs
-	jsr draw_frogs ; update OAM sprites of froggy
-
-	jsr update_cars ; move cars around
-	jsr draw_cars
-	
-	jsr update_rivers ; advance river animation (drawn in NMI)
-	jsr update_logs ; move the logs
-	jsr water_lane_update ; calculate the tiles that need to be stored at the river
+	jsr gameplay_loop
 
  	; ensure our changes are rendered
  	lda #1
@@ -368,4 +421,3 @@ paletteloop:
  		bne loop
  	rts
  .endproc
-
