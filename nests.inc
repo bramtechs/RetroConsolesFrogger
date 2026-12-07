@@ -177,6 +177,7 @@ nest_tiles:
     lda #0
     sta froggy_buffered_input, x ; drop any queued jump
     jsr respawn_froggy
+    jsr play_squash_sfx
 @done:
     rts
 .endproc
