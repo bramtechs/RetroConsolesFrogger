@@ -41,6 +41,9 @@ TILE_GRASS_0    = 1; looks the same as road neutral, just needs different palett
 TILE_GRASS_1    = 10; detail 1
 TILE_GRASS_2    = 11; detail 2 (flower)
 
+TILE_TRACK_0 = $09
+
+
 .proc init_background
     jsr copy_background_nametable
     jsr copy_background_attribute_table
