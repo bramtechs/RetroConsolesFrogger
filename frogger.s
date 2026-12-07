@@ -195,14 +195,28 @@ wait_vblank2:
 	bne :+ ; nmi_ready == 0 not ready to update PPU
 		jmp ppu_update_end
 	:
-	cmp #2 ; nmi_ready == 2 turns rendering off
-	bne cont_render
-	lda #%00000000
-	sta PPU_MASK
-	ldx #0
-	stx nmi_ready
-	jmp ppu_update_end
+	lda game_status
+	cmp next_status
+	beq @check_ready
+		lda #0
+		sta PPU_MASK
+		jsr initialize_state
+	
+	@check_ready:
+		cmp #2 ; nmi_ready == 2 turns rendering off
+		bne cont_render
+		lda #0
+		sta PPU_MASK
+		sta nmi_ready
+		jmp ppu_update_end
 cont_render:
+	lda #STATE_DIRTY
+	bit dirty_flags
+	bvc :+
+		jsr initialize_state
+		lda #0
+		sta dirty_flags
+	:
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -266,8 +280,19 @@ irq:
 .segment "CODE"
 
 .proc initialize_state
+	@palette_loop:
+		lda default_palette, x
+		sta palette, x
+		inx
+		cpx #32
+		bcc @palette_loop
+
 	lda game_status
-	
+	cmp #GAME_STATE_TRANSITIONING
+	bne :+
+		lda next_status
+		sta game_status
+	:
 	cmp #GAME_STATE_MENU
 	beq @state_menu
 	cmp #GAME_STATE_GAME_OVER
@@ -316,17 +341,16 @@ irq:
 .endproc
 
 .proc gameplay_loop
+	jsr poll_inputs ; read the gamepad buttons
 	lda game_status
 	
 	cmp #GAME_STATE_MENU
 	beq @state_menu
 	cmp #GAME_STATE_GAME_OVER
 	beq @state_game_over
-	
+
 	@state_active:
 		jsr sound_update
-
- 		jsr poll_inputs ; read the gamepad buttons
 		jsr update_frogs; update position and direction of all frogs
 		jsr draw_frogs ; update OAM sprites of froggy
 		jsr update_cars ; move cars around
@@ -334,8 +358,14 @@ irq:
 		jsr update_rivers ; advance river animation (drawn in NMI)
 		jsr update_logs ; move the logs
 		jsr water_lane_update ; calculate the tiles that need to be stored at the river
+
+		; Enable rendering
+		lda #1
+ 		sta nmi_ready
 		rts
 	@state_menu:
+		; Rendering depends on transition state
+		jsr update_selection
 		rts
 	@state_game_over:
 		rts
@@ -352,12 +382,6 @@ irq:
 
  	; initialize palette table
  	ldx #0
-paletteloop:
-	lda default_palette, x
-	sta palette, x
-	inx
-	cpx #32
-	bcc paletteloop
 
  	; clear 1st name table
  	jsr clear_nametable
@@ -383,9 +407,6 @@ paletteloop:
 
 	jsr gameplay_loop
 
- 	; ensure our changes are rendered
- 	lda #1
- 	sta nmi_ready
  	jmp mainloop
 .endproc
 

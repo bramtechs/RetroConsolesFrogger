@@ -43,6 +43,9 @@ TILE_GRASS_2    = 11; detail 2 (flower)
 
 TILE_TRACK_0 = $09
 
+TILE_UI_FLY = $1E
+TILE_UI_FROG = $1F
+
 
 .proc init_background
     jsr copy_background_nametable

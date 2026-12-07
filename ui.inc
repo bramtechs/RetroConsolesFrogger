@@ -1,8 +1,7 @@
 GAME_STATE_MENU = 0
 GAME_STATE_ACTIVE = 1
 GAME_STATE_GAME_OVER = 2
-
-SELECTION_SPRITE = $1F
+GAME_STATE_TRANSITIONING = 3
 
 SCREEN_TILE_WIDTH = $20
 UI_BUTTON_OFFSET = 0
@@ -12,15 +11,13 @@ SELECTION_MAX = 1
 ; TODO: move to a better spot
 
 UI_DIRTY = %10000000
-
-SCORE_DIRTY = %00000001
-MENU_DIRTY = %00000010
-
+STATE_DIRTY = %01000000
 
 .segment "ZEROPAGE"
 dirty_flags: .res 1
 selection: .res 1
 game_status: .res 1
+next_status: .res 1
 lives: .res 2
 
 .mac move_ppu column, row
@@ -55,6 +52,19 @@ lives: .res 2
     bne :-
 .endmac
 
+; TODO: optimize if needed
+.mac draw_selector current_index
+    lda selection
+    cmp #current_index
+    bne :+
+        lda #TILE_UI_FROG ; is selected 
+        jmp :++
+    :
+        lda #TILE_UI_FLY ; is not selected
+    :
+    sta PPU_VRAM_IO
+.endmac
+
 .mac make_string name, literal
     name:
     .asciiz literal
@@ -80,7 +90,7 @@ lives: .res 2
         beq @live_loop_end ; Player is dead
         tax
         @live_loop:
-            lda #SELECTION_SPRITE
+            lda #TILE_UI_FROG
             sta PPU_VRAM_IO
             dex
             bne @live_loop
@@ -111,11 +121,73 @@ lives: .res 2
 .proc draw_menu
     ldy #0
     move_ppu $00, $08
-    
+
+    draw_selector 0
     draw_text txt_1player, x
 
     move_ppu $00, $0A
-    draw_text txt_1player, x
+    
+    draw_selector 1
+    draw_text txt_2player, x
+    rts
+.endproc
+
+.proc select_mode
+    
+    rts
+.endproc
+
+.proc update_selection
+    lda buttons_pressed
+    and #PAD_UP
+    beq :++
+        ldx selection
+        bne :+ ; Is selection 0?
+            ldx #(SELECTION_MAX+1)
+        :
+        dex
+        stx selection
+
+        lda dirty_flags
+		ora #UI_DIRTY
+		sta dirty_flags
+
+        jmp @end
+    :
+    lda buttons_pressed
+    and #PAD_DOWN
+    beq :++
+        ldx selection
+        inx
+        txa
+        cmp #(SELECTION_MAX+1)
+        bne :+ ; Is selection 0?
+            ldx #0
+        :
+        stx selection
+
+        lda dirty_flags
+		ora #UI_DIRTY
+		sta dirty_flags
+    :
+
+    lda buttons_pressed
+    and #PAD_START
+    beq :+
+        lda #GAME_STATE_TRANSITIONING
+        sta game_status
+        lda #GAME_STATE_ACTIVE
+        sta next_status
+        
+        ; Disable rendering
+        lda #2
+        sta nmi_ready
+        ; jsr initialize_state ; very dangerous
+    :
+    ; Enable rendering yay
+    lda #1
+ 	sta nmi_ready
+    @end:
     rts
 .endproc
 
