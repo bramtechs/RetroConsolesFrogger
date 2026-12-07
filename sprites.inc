@@ -16,6 +16,8 @@ AFLAG_PRIORITY = %00100000
 AFLAG_FLIP_X = %01000000
 AFLAG_FLIP_Y = %10000000
 
+SIZE_OF_SPRITE = 4 ; 4 OAM bytes
+
 SPR_X = $03 ; Sprite X (left)
 SPR_Y = $00 ; Sprite Y (top + 1)
 SPR_INDEX = $01 ; Sprite index

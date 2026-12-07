@@ -1,5 +1,3 @@
-.include "spritedefs.inc"
-
 ; --- CONSTANTS --- 
 FROGGY_SPEED = 2 ; speed of froggy in pixels per frame 
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
