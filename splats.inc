@@ -1,5 +1,7 @@
 SPLATS_COUNT = 3
 SPRITES_PER_SPLAT = 2
+SPLAT_SPRITE_INDEX_L = $17
+SPLAT_SPRITE_INDEX_R = $19
 
 .segment "ZEROPAGE"
 next_splat: .res 1
@@ -80,7 +82,7 @@ next_splat_frog_index: .res 1
     lda splats_y, X
     sta oam_splats + SPR_Y, Y
 
-    lda #4; sprite index
+    lda #SPLAT_SPRITE_INDEX_L; sprite index
     sta oam_splats + SPR_INDEX, Y
 
     lda splats_attribs, X
@@ -100,7 +102,7 @@ next_splat_frog_index: .res 1
     lda splats_y, X
     sta oam_splats + SPR_Y, Y
 
-    lda #4; sprite index
+    lda #SPLAT_SPRITE_INDEX_R; sprite index
     sta oam_splats + SPR_INDEX, Y
 
     lda splats_attribs, X
