@@ -182,8 +182,8 @@ nest_tiles:
 
     txa
     pha
-    lda #1
-    ldy #1
+    lda #4 ; amount do add to score
+    ldy #1 ; place in score to add to
     jsr add_score
     pla
     tax

@@ -316,7 +316,8 @@ irq:
 	@state_game_over:
 		jsr famistudio_music_stop
 		jsr clear_nametable
-		jsr draw_game_over
+		jsr init_game_over
+		
 		rts
 .endproc
 
@@ -345,6 +346,7 @@ irq:
 		sta dirty_flags ; clear dirty flags
 		rts
 	@state_game_over:
+		jsr draw_game_over
 		rts
 .endproc
 

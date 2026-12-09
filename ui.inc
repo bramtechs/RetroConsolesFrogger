@@ -27,7 +27,7 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
 
 .segment "CODE"
 .mac move_ppu column, row
-    .define __ppuaddr $2000 + (row * SCREEN_TILE_WIDTH) + column
+    .define __ppuaddr $2000 + ((row) * SCREEN_TILE_WIDTH) + (column)
 
     lda PPU_STATUS
  	lda #.hibyte(__ppuaddr)
@@ -82,6 +82,7 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
     tya
     pha
 
+    lda #0
     iny ; counter first decrement
     @mult_begin:
         dey
@@ -92,12 +93,14 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
 
         jmp @mult_begin
     @mult_end:
-    tay
-    
     ldx #SCORE_DIGITS
-
+    
+    clc
+    adc #(SCORE_DIGITS-1) ; offset to the end
+    tay
     @score_loop:
         lda scores, y
+        clc
         adc #TILE_DIGIT_ZERO
         sta PPU_VRAM_IO
         
@@ -110,61 +113,108 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
     rts
 .endproc
 
-.proc draw_hud
-    ;lda #3
-    ;sta lives
-    ;sta lives+1
-    move_ppu 0, 0
+.proc draw_filled
+    :
+        cpx #0
+        beq :+
+            lda #TILE_UI_FROG
+            sta PPU_VRAM_IO
+        dex
+        jmp :-   
+    :
+    rts
+.endproc
+.proc draw_empty
+    :
+        cpx #0
+        beq :+
+            lda #TILE_UI_FLY
+            sta PPU_VRAM_IO
+        dex
+        jmp :-   
+    :
+    rts
+.endproc
 
-    ; TODO: move to proc
-    ldy #SCORE_DIGITS
-    @score_begin:
-    lda scores, y
-    clc
-    adc #TILE_DIGIT_ZERO
-    sta PPU_VRAM_IO
-    dey
-    bne @score_begin
-    @score_end:
+.proc draw_lives ; Y should be player index
+    tya
+    and #1 ; is odd, draw reverse
+    bne @odd
 
-    ;jsr draw_score
+    @even:
+        lda lives, y
+        tax
+        jsr draw_filled
+
+        lda #FROGGY_1P_LIVES_MAX
+        sec
+        sbc lives, y
+        tax
+        jsr draw_empty
+        rts
+    @odd:
+        lda #FROGGY_1P_LIVES_MAX
+        sec
+        sbc lives, y
+        tax
+        jsr draw_empty
+
+        lda lives, y
+        tax
+        jsr draw_filled
+        rts
     
-    move_ppu 0, 1
+    lda lives, y
+    tax
 
-    @draw_lives:
-        ldx #0
-        @live_loop:
-            txa ; get current life index
-            cmp lives, y ; is current life index greater than lives?
-            bcs @no_life
+    @live_loop:
+        
+        txa ; get current life index
+        
+        cmp lives, y ; is current life index greater than lives?
+        bcs @no_life
 
-            @has_life:
-                lda #TILE_UI_FROG
-                jmp @end_life
-            @no_life:
-                lda #TILE_UI_FLY
-            @end_life:
+        @has_life:
+            lda #TILE_UI_FROG
+            jmp @end_life
+        @no_life:
+            lda #TILE_UI_FLY
+        @end_life:
             sta PPU_VRAM_IO
             
             inx
             cpx #FROGGY_1P_LIVES_MAX
             bne @live_loop
         @live_loop_end:
-    
-    iny
-    tya
-    cmp players_amount
-    
-    beq :+
-        lda #$20
-        sta PPU_VRAM_ADDRESS2
-        lda #(2*SCREEN_TILE_WIDTH)
-        clc
-        sbc lives, y
-        sta PPU_VRAM_ADDRESS2
 
-        jmp @draw_lives
-    :
+    rts
+.endproc
+
+.proc draw_hud
+    ;lda #3
+    ;sta lives
+    ;sta lives+1
+    
+    move_ppu 0, 0
+    ldy #0
+    jsr draw_score
+
+    move_ppu 0, 1
+    jsr draw_lives
+
+    lda players_amount
+    cmp #1
+    bne @2p_mode
+    rts
+
+    @2p_mode:
+
+    move_ppu SCREEN_TILE_WIDTH-SCORE_DIGITS, 0
+    ldy #1
+    jsr draw_score
+
+    move_ppu SCREEN_TILE_WIDTH-FROGGY_1P_LIVES_MAX, 1
+    jsr draw_lives
     rts
 .endproc
 
@@ -183,7 +233,29 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
 .endproc
 
 .proc draw_game_over
-    rts
+    lda players_amount
+    cmp #1
+    bne @multiplayer
+    
+    @singleplayer:
+        ; lonely mode
+        move_ppu 0, 0
+        draw_text txt_gameover, x
+        move_ppu 0, 1
+        draw_text txt_hiscore, x
+        lda #TILE_ZERO
+        sta PPU_VRAM_IO
+
+        ldy #0
+        jsr draw_score
+
+        rts
+    
+    @multiplayer:
+        ; friendslop mode
+        move_ppu 0, 0
+        draw_text txt_p1win, x
+        rts
 .endproc
 
 .segment "CODE"
@@ -300,11 +372,33 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
     rts
 .endproc
 
-.proc update_game_over
-    lda #1
- 	sta nmi_ready
+.proc init_game_over
+    ldx #(NUMBER_OF_CARS*SPRITES_PER_CAR)
+    ldy #0
 
-    jmp reset
+    @car_loop:
+        lda #$FF
+        sta oam_cars + SPR_Y, y
+        tya
+        clc
+        adc #SIZE_OF_SPRITE
+        tay
+        dex
+        beq @car_loop_end
+        jmp @car_loop
+    @car_loop_end:
+    rts
+.endproc
+
+.proc update_game_over
+    ;lda #1
+ 	;sta nmi_ready
+
+    lda buttons_pressed
+    and #(PAD_START | PAD_SELECT)
+    beq :+
+        jmp reset
+    :
     rts
 .endproc
 
@@ -312,3 +406,8 @@ make_string txt_temp_score, "00000"
 
 make_string txt_1player, "1-P"
 make_string txt_2player, "2-P"
+
+make_string txt_gameover, "GAME OVER"
+make_string txt_hiscore, "HI SCORE"
+make_string txt_p1win, "PLAYER 1 WIN"
+make_string txt_p2win, "PLAYER 2 WIN"
