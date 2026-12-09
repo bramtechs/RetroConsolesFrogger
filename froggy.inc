@@ -139,6 +139,8 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 .proc update_frogs ; main update function for updating all frogs
     ldx #0
     @frogs_loop:
+        lda lives, x
+        beq @next_frog ; frog is ded
 
         txa
         pha ; push X on the stack
@@ -150,6 +152,8 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         pla
         tax ; retrieve X from stack
         jsr check_nest_reached
+
+        @next_frog:
         inx
         cpx players_amount
         bne @frogs_loop

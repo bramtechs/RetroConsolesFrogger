@@ -46,6 +46,7 @@ TILE_TRACK_0 = $09
 TILE_UI_FLY = $1E
 TILE_UI_FROG = $1F
 
+TILE_DIGIT_ZERO = $30
 
 .proc init_background
     jsr copy_background_nametable

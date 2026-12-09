@@ -8,6 +8,9 @@ UI_BUTTON_OFFSET = 0
 
 SELECTION_MAX = 1
 
+PLAYER_AMOUNT_MAX = 2 ; literally only used here rn lol
+SCORE_DIGITS = 5
+
 ; TODO: move to a better spot
 
 UI_DIRTY = %10000000
@@ -19,7 +22,10 @@ selection: .res 1
 game_status: .res 1
 next_status: .res 1
 lives: .res 2
+scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
 
+
+.segment "CODE"
 .mac move_ppu column, row
     .define __ppuaddr $2000 + (row * SCREEN_TILE_WIDTH) + column
 
@@ -72,16 +78,56 @@ lives: .res 2
 .endmac
 .define get_size(name) (.ident(.concat(.string(name), "_end")) - .ident(.string(name)))
 
-.segment "CODE"
+.proc draw_score ; Y should be the player index
+    tya
+    pha
+
+    iny ; counter first decrement
+    @mult_begin:
+        dey
+        beq @mult_end ; if index is 0, no need to add the offset (again)
+        
+        clc
+        adc #SCORE_DIGITS
+
+        jmp @mult_begin
+    @mult_end:
+    tay
+    
+    ldx #SCORE_DIGITS
+
+    @score_loop:
+        lda scores, y
+        adc #TILE_DIGIT_ZERO
+        sta PPU_VRAM_IO
+        
+        dey
+        dex
+        bne @score_loop
+    
+    pla
+    tay
+    rts
+.endproc
+
 .proc draw_hud
     ;lda #3
     ;sta lives
     ;sta lives+1
-
-    ldy #0
-
     move_ppu 0, 0
-    draw_text txt_temp_score, x
+
+    ; TODO: move to proc
+    ldy #SCORE_DIGITS
+    @score_begin:
+    lda scores, y
+    clc
+    adc #TILE_DIGIT_ZERO
+    sta PPU_VRAM_IO
+    dey
+    bne @score_begin
+    @score_end:
+
+    ;jsr draw_score
     
     move_ppu 0, 1
 
@@ -137,7 +183,51 @@ lives: .res 2
 .endproc
 
 .proc draw_game_over
+    rts
+.endproc
+
+.segment "CODE"
+; A is the score you want to add
+; Y is the score digit offset (just make sure it's under SCORE_DIGITS)
+; X should be the froggy index (should be pushed onto the stack and popped afterwards though)
+.proc add_score
+    pha ; push target score onto stack
     
+    @add_begin:
+    tya
+    inx ; counter first decrement
+    @mult_begin:
+        dex
+        beq @mult_end ; if index is 0, no need to add the offset (again)
+        
+        clc
+        adc #SCORE_DIGITS
+
+        jmp @mult_begin
+    @mult_end:
+    tay
+    pla
+    
+    @put_digit:
+    clc
+    adc scores, y
+    sta scores, y
+
+    ; 08 + 3
+    ; 0(11) - 10
+    ; 11
+    sec
+    sbc #10
+    bcc :+ ; digit - 10 overflows? good, else set to 0 and add 1 to next digit
+        sta scores, y ; put remainder (or whatever you call it) back in this digit
+        lda #1
+        iny
+        jmp @put_digit
+    :
+    lda #UI_DIRTY
+    ora dirty_flags
+    sta dirty_flags ; mark UI as dirty (else it won't update draw)
+    rts
 .endproc
 
 .proc select_mode

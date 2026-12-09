@@ -176,7 +176,22 @@ nest_tiles:
 @respawn:
     lda #0
     sta froggy_buffered_input, x ; drop any queued jump
+    
+    tya
+    pha ; pushing y because I have no idea if it's being used somewhere
+
+    txa
+    pha
+    lda #1
+    ldy #1
+    jsr add_score
+    pla
+    tax
+
     jsr respawn_froggy
+
+    pla
+    tay
 @done:
     rts
 .endproc
