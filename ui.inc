@@ -24,6 +24,8 @@ next_status: .res 1
 lives: .res 2
 scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
 
+highest_scoring_player: .res 1
+
 
 .segment "CODE"
 .mac move_ppu column, row
@@ -232,6 +234,24 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
     rts
 .endproc
 
+.proc get_winning_player
+    ldx #0 ; keeps track of the score digit
+    ldy #0 ; keeps track of the player index
+
+    @score_loop:
+        
+
+        inx
+        cpx #SCORE_DIGITS ; end of score?
+        bne @score_loop
+        cpy players_amount ; end of players?
+        beq @score_loop_end
+        iny
+        jmp @score_loop
+    @score_loop_end:
+    rts
+.endproc
+
 .proc draw_game_over
     lda players_amount
     cmp #1
@@ -253,17 +273,60 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
     
     @multiplayer:
         ; friendslop mode
-        move_ppu 0, 0
-        draw_text txt_p1win, x
-        rts
+        jsr check_winning_player
+        
+        lda highest_scoring_player
+        tay
+        cpy #$FF
+        beq @everyone_lost
+            move_ppu 0, 0
+            draw_text txt_player, x
+            lda #TILE_ZERO
+            sta PPU_VRAM_IO
+            tya ; bring winning player back
+            clc
+            adc #(TILE_DIGIT_ZERO+1) ; the +1 is because players would cry when they see 0 indexed things
+            sta PPU_VRAM_IO
+            draw_text txt_win, x
+            rts
+        @everyone_lost:
+            move_ppu 0, 0
+            draw_text txt_tie, x
+            rts
 .endproc
 
 .segment "CODE"
+
+.proc check_winning_player ; just hardcoding the player count atp because I don't think I could make it more dynamic without adding 500 more instructions
+    ldy #SCORE_DIGITS-1
+    @score_loop:
+        lda scores, y
+        cmp scores + SCORE_DIGITS, y
+        bcc @player2_won
+        bne @player1_won
+        dey
+        bpl @score_loop ; they're the same so gotta check next digit
+        
+        lda #$FF; just putting some invalid value for a tie
+        sta highest_scoring_player
+        rts
+    @player1_won:
+        lda #0
+        sta highest_scoring_player
+        rts
+    @player2_won:
+        lda #1
+        sta highest_scoring_player
+        rts
+.endproc
+
 ; A is the score you want to add
 ; Y is the score digit offset (just make sure it's under SCORE_DIGITS)
-; X should be the froggy index (should be pushed onto the stack and popped afterwards though)
+; X should be the froggy index
 .proc add_score
     pha ; push target score onto stack
+    txa
+    pha
     
     @add_begin:
     tya
@@ -277,25 +340,26 @@ scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
 
         jmp @mult_begin
     @mult_end:
-    tay
+    tay ; Y is digit offset WITH player (stop using it for carry checks you dumb fuck)
+    pla 
+    tax
     pla
     
     @put_digit:
     clc
     adc scores, y
-    sta scores, y
-
-    ; 08 + 3
-    ; 0(11) - 10
-    ; 11
-    sec
-    sbc #10
-    bcc :+ ; digit - 10 overflows? good, else set to 0 and add 1 to next digit
-        sta scores, y ; put remainder (or whatever you call it) back in this digit
-        lda #1
+    cmp #10
+    bcc @put ; no carry
+        ; yes carry
+        sbc #10
+        sta scores, y ; store the remainder or whatever it's called
+        
         iny
-        jmp @put_digit
-    :
+        lda #1
+        jmp @put_digit ; propgate
+    @put:
+    sta scores, y
+    
     lda #UI_DIRTY
     ora dirty_flags
     sta dirty_flags ; mark UI as dirty (else it won't update draw)
@@ -409,5 +473,6 @@ make_string txt_2player, "2-P"
 
 make_string txt_gameover, "GAME OVER"
 make_string txt_hiscore, "HI SCORE"
-make_string txt_p1win, "PLAYER 1 WIN"
-make_string txt_p2win, "PLAYER 2 WIN"
+make_string txt_player, "PLAYER"
+make_string txt_win, " WIN"
+make_string txt_tie, "GAME TIE"
