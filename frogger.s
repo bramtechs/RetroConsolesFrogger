@@ -203,8 +203,11 @@ wait_vblank2:
 		lda #0
 		sta PPU_MASK
 		jsr initialize_state
-	
+		jsr draw_state
+
+		jmp ppu_update_end
 	@check_ready:
+		lda nmi_ready
 		cmp #2 ; nmi_ready == 2 turns rendering off
 		bne cont_render
 		lda #0
@@ -212,13 +215,14 @@ wait_vblank2:
 		sta nmi_ready
 		jmp ppu_update_end
 cont_render:
-	lda #STATE_DIRTY
-	bit dirty_flags
-	bvc :+
-		jsr initialize_state
-		lda #0
-		sta dirty_flags
-	:
+	; I think this is obsolete code, just want to make sure tho
+	;lda #STATE_DIRTY
+	;bit dirty_flags
+	;bvc :+
+	;	jsr initialize_state
+	;	lda #0
+	;	sta dirty_flags
+	;:
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -301,7 +305,12 @@ irq:
 	beq @state_game_over
 
 	@state_active:
+		; start the background music
+		lda #MUSIC_MAIN
+		jsr play_music
+
 		jsr init_background
+		jsr init_scores
 		; place our car sprites on the screen
 		jsr init_frogs ; initialize the frog position and direction
 		jsr init_cars
@@ -310,6 +319,8 @@ irq:
 		
 		rts
 	@state_menu: ; Mark menu for redraw
+		jsr clear_nametable
+
 		lda dirty_flags
 		ora #UI_DIRTY
 		sta dirty_flags
@@ -336,6 +347,9 @@ irq:
 		jsr nest_nmi_upload
 		jsr draw_hud
 		jsr draw_splats
+
+		lda #0
+		sta dirty_flags ; clear dirty flags
 		rts
 	@state_menu:
 		lda #UI_DIRTY
@@ -422,15 +436,11 @@ irq:
  	ldx #0
 
  	; clear 1st name table
- 	jsr clear_nametable
+ 	;jsr clear_nametable ; no longer need to do this since it's done per state
 	jsr initialize_state
 	
  	; get the screen to render
  	jsr ppu_update
-
-	; start the background music
-	lda #MUSIC_MAIN
-	jsr play_music
 
  mainloop:
  	; skip updating if a change has not been drawn

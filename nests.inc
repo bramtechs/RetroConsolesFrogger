@@ -181,6 +181,14 @@ nest_tiles:
     lda #NEST_RESET_DELAY       ; last nest filled: new round after a short delay
     sta nest_reset_timer
 
+    
+    ; intantly reset the player position for a fair restart 
+    ldx #0
+    jsr respawn_froggy
+    inx 
+    jsr respawn_froggy
+    
+
 @respawn:
     lda #0
     sta froggy_buffered_input, x ; drop any queued jump
@@ -212,7 +220,8 @@ nest_tiles:
     bne @done
     ; give everyone hp :D
     jsr heal_everyone
-    jmp reset_nests
+    jsr reset_nests
+
 @done:
     rts
 .endproc

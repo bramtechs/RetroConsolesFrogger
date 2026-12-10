@@ -11,18 +11,39 @@ SELECTION_MAX = 1
 PLAYER_AMOUNT_MAX = 2 ; literally only used here rn lol
 SCORE_DIGITS = 5
 
+TITLE_ROW_START = $C0
+TITLE_ROW_END = $F0
+
+TITLE_COLUMN_START = $00
+TITLE_COLUMN_END = $0F
+
+TITLE_WIDTH = TITLE_COLUMN_END - TITLE_COLUMN_START
+TITLE_HEIGHT = ((TITLE_ROW_END-TITLE_ROW_START)>>4)
+
+TITLE_POSITION_X = (SCREEN_TILE_WIDTH/2)-(TITLE_WIDTH/2);-(SCREEN_TILE_WIDTH/2)
+TITLE_POSITION_Y = $04
+
+GAME_OVER_HEIGHT = $06
+START_HINT_HEIGHT = $16
+
+BUTTONS_X = $0A
+BUTTONS_Y = TITLE_POSITION_Y + TITLE_HEIGHT + $03
+
+RESULTS_X = $07
+
 ; TODO: move to a better spot
 
 UI_DIRTY = %10000000
 STATE_DIRTY = %01000000
 
 .segment "ZEROPAGE"
+flicker_counter: .res 1
 dirty_flags: .res 1
 selection: .res 1
 game_status: .res 1
 next_status: .res 1
 lives: .res 2
-scores: .res SCORE_DIGITS * PLAYER_AMOUNT_MAX
+scores: .res SCORE_DIGITS * (PLAYER_AMOUNT_MAX + 1) ; +1 for the high score counter
 
 highest_scoring_player: .res 1
 
@@ -78,7 +99,9 @@ highest_scoring_player: .res 1
     .asciiz literal
     .ident(.concat(.string(name), "_end")):
 .endmac
-.define get_size(name) (.ident(.concat(.string(name), "_end")) - .ident(.string(name)))
+
+.define get_size(name) <((.ident(.concat(.string(name), "_end")) - .ident(.string(name))))
+
 
 .proc draw_score ; Y should be the player index
     tya
@@ -196,106 +219,191 @@ highest_scoring_player: .res 1
     ;lda #3
     ;sta lives
     ;sta lives+1
-    
-    move_ppu 0, 0
-    ldy #0
-    jsr draw_score
-
-    move_ppu 0, 1
-    jsr draw_lives
-
     lda players_amount
     cmp #1
     bne @2p_mode
-    rts
+        move_ppu 0, 0
+        ldy #0
+        jsr draw_score
+
+        move_ppu 0, 1
+        jsr draw_lives
+
+        move_ppu (SCREEN_TILE_WIDTH - SCORE_DIGITS - get_size { txt_hi } ), 0
+        draw_text txt_hi, x
+
+        ldy #PLAYER_AMOUNT_MAX
+        jsr draw_score
+        
+        rts
 
     @2p_mode:
+        move_ppu 0, 0
+        ldy #0
+        jsr draw_score
 
-    move_ppu SCREEN_TILE_WIDTH-SCORE_DIGITS, 0
-    ldy #1
-    jsr draw_score
+        move_ppu 0, 1
+        jsr draw_lives
 
-    move_ppu SCREEN_TILE_WIDTH-FROGGY_LIVES_MAX, 1
-    jsr draw_lives
+        move_ppu SCREEN_TILE_WIDTH-SCORE_DIGITS, 0
+        ldy #1
+        jsr draw_score
+
+        move_ppu SCREEN_TILE_WIDTH-FROGGY_LIVES_MAX, 1
+        jsr draw_lives
+        rts
+.endproc
+
+
+.mac fill_row first_column, last_column
+    ldx #(first_column)
+    :
+    stx PPU_VRAM_IO
+    txa
+    inx
+    and #$0F
+    cmp #(last_column)
+    bne :-
+.endmac
+
+.proc draw_title ; uses hardcoded positions, idc, it's an nes game
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y
+    fill_row $C0, TITLE_COLUMN_END
+    
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y+1
+    fill_row $D0, TITLE_COLUMN_END
+
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y+2
+    fill_row $E0, TITLE_COLUMN_END
+
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y+3
+    fill_row $F0, TITLE_COLUMN_END
     rts
 .endproc
 
 .proc draw_menu
-    ldy #0
-    move_ppu $00, $08
+    jsr draw_title
 
+    ldy #0
+    move_ppu BUTTONS_X, BUTTONS_Y
     draw_selector 0
     draw_text txt_1player, x
 
-    move_ppu $00, $0A
-    
+    move_ppu BUTTONS_X, BUTTONS_Y+2
     draw_selector 1
     draw_text txt_2player, x
     rts
 .endproc
 
-.proc get_winning_player
-    ldx #0 ; keeps track of the score digit
-    ldy #0 ; keeps track of the player index
 
-    @score_loop:
-        
-
-        inx
-        cpx #SCORE_DIGITS ; end of score?
-        bne @score_loop
-        cpy players_amount ; end of players?
-        beq @score_loop_end
-        iny
-        jmp @score_loop
-    @score_loop_end:
-    rts
-.endproc
 
 .proc draw_game_over
+    move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_pressstart } / 2)), START_HINT_HEIGHT
+    draw_text txt_pressstart, x
+
     lda players_amount
     cmp #1
-    bne @multiplayer
+    beq :+
+        jmp @multiplayer
+    :
     
     @singleplayer:
         ; lonely mode
-        move_ppu 0, 0
+        
+        move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_gameover } / 2)), GAME_OVER_HEIGHT
         draw_text txt_gameover, x
-        move_ppu 0, 1
-        draw_text txt_hiscore, x
-        lda #TILE_ZERO
-        sta PPU_VRAM_IO
 
+
+        move_ppu RESULTS_X, GAME_OVER_HEIGHT + $06
+        draw_text txt_score, x
         ldy #0
         jsr draw_score
 
-        rts
-    
+        move_ppu RESULTS_X, GAME_OVER_HEIGHT + $07
+        lda highest_scoring_player
+        beq @beat_high_score
+            ; did not
+            draw_text txt_hiscore, x
+            ldy #PLAYER_AMOUNT_MAX
+            jsr draw_score
+            rts
+        @beat_high_score:
+            draw_text txt_hiscore_reached, x
+            rts
     @multiplayer:
         ; friendslop mode
-        jsr check_winning_player
+        ;jsr check_winning_player
         
         lda highest_scoring_player
         tay
         cpy #$FF
         beq @everyone_lost
-            move_ppu 0, 0
+            move_ppu (SCREEN_TILE_WIDTH/2 - .strlen("PLAYER X WIN")/2), GAME_OVER_HEIGHT
             draw_text txt_player, x
-            lda #TILE_ZERO
-            sta PPU_VRAM_IO
             tya ; bring winning player back
             clc
             adc #(TILE_DIGIT_ZERO+1) ; the +1 is because players would cry when they see 0 indexed things
             sta PPU_VRAM_IO
             draw_text txt_win, x
+            
+            move_ppu (SCREEN_TILE_WIDTH/2 - (2*SCORE_DIGITS + get_size { txt_scoresep }) / 2), GAME_OVER_HEIGHT+2
+            ldy #0
+            jsr draw_score
+            draw_text txt_scoresep, x
+            ldy #1
+            jsr draw_score
+
             rts
         @everyone_lost:
-            move_ppu 0, 0
+            move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_tie } / 2)), GAME_OVER_HEIGHT
             draw_text txt_tie, x
             rts
+
 .endproc
 
-.segment "CODE"
+
+.proc check_high_score ; yes, I just copy pasted the winning player score
+    ldy #SCORE_DIGITS-1
+    @score_loop:
+        lda scores, y
+        cmp scores + (PLAYER_AMOUNT_MAX * SCORE_DIGITS), y
+        bcc @did_not_beat
+        bne @beat
+        dey
+        bpl @score_loop ; they're the same so gotta check next digit
+        
+        jmp @did_not_beat
+        rts
+    @beat:
+        lda #0
+        sta highest_scoring_player
+        
+        txa
+        pha
+        tya
+        pha ; forgot to push these oops
+
+        ldx #0
+        ldy #(PLAYER_AMOUNT_MAX * SCORE_DIGITS)
+        @push_loop:
+            lda scores, x
+            sta scores, y
+            inx
+            iny
+            cpx #SCORE_DIGITS
+            bne @push_loop
+
+        pla
+        tay
+        pla
+        tax
+
+        rts
+    @did_not_beat:
+        lda #PLAYER_AMOUNT_MAX
+        sta highest_scoring_player
+        rts
+.endproc
 
 .proc check_winning_player ; just hardcoding the player count atp because I don't think I could make it more dynamic without adding 500 more instructions
     ldy #SCORE_DIGITS-1
@@ -318,6 +426,17 @@ highest_scoring_player: .res 1
         lda #1
         sta highest_scoring_player
         rts
+.endproc
+
+.proc init_scores
+    lda #0
+    ldx #(SCORE_DIGITS * PLAYER_AMOUNT_MAX)
+    @score_loop:
+        dex
+        sta scores, x
+        bne @score_loop ; z SHOULDNT have been reset by sta
+
+    rts
 .endproc
 
 ; A is the score you want to add
@@ -399,7 +518,7 @@ highest_scoring_player: .res 1
         jmp @end
     :
     lda buttons_pressed
-    and #PAD_DOWN
+    and #(PAD_DOWN | PAD_SELECT)
     beq :++
         ldx selection
         inx
@@ -436,21 +555,34 @@ highest_scoring_player: .res 1
     rts
 .endproc
 
-.proc init_game_over
-    ldx #(NUMBER_OF_CARS*SPRITES_PER_CAR)
+.mac move_offscreen oam_addr, sprite_count
+    ldx #(sprite_count)
     ldy #0
-
-    @car_loop:
-        lda #$FF
-        sta oam_cars + SPR_Y, y
+    :
+        lda #$FF ; offscreen y
+        sta oam_addr + SPR_Y, y
         tya
         clc
         adc #SIZE_OF_SPRITE
         tay
         dex
-        beq @car_loop_end
-        jmp @car_loop
-    @car_loop_end:
+        bne :-
+.endmac
+
+.proc init_game_over
+    lda players_amount
+    cmp #1
+    beq :+
+        jsr check_winning_player
+        jmp @move_offscreen
+    :
+        jsr check_high_score
+    :
+
+    @move_offscreen:
+    move_offscreen oam_cars, (NUMBER_OF_CARS*SPRITES_PER_CAR)
+    move_offscreen oam_splats, (SPLATS_COUNT*SPRITES_PER_SPLAT)
+    move_offscreen oam_froggy, (PLAYER_AMOUNT_MAX*SPRITES_PER_FROGGY)
     rts
 .endproc
 
@@ -461,7 +593,14 @@ highest_scoring_player: .res 1
     lda buttons_pressed
     and #(PAD_START | PAD_SELECT)
     beq :+
-        jmp reset
+        lda #GAME_STATE_TRANSITIONING
+        sta game_status
+        lda #GAME_STATE_MENU
+        sta next_status
+        
+
+        lda #2
+        sta nmi_ready
     :
     rts
 .endproc
@@ -484,11 +623,19 @@ highest_scoring_player: .res 1
 
 make_string txt_temp_score, "00000"
 
-make_string txt_1player, "1-P"
-make_string txt_2player, "2-P"
+make_string txt_1player, "SOLO"
+make_string txt_2player, "VERSUS"
 
 make_string txt_gameover, "GAME OVER"
-make_string txt_hiscore, "HI SCORE"
+
+make_string txt_hiscore, "HI SCORE:"
+make_string txt_hiscore_reached, "NEW HI SCORE!"
+
 make_string txt_player, "PLAYER"
 make_string txt_win, " WIN"
 make_string txt_tie, "GAME TIE"
+make_string txt_pressstart, "PRESS START"
+make_string txt_hi, "HI"
+make_string txt_score, "SCORE:"
+
+make_string txt_scoresep, " -"
