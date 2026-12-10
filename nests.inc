@@ -173,6 +173,15 @@ nest_tiles:
     clc
     adc #1
     sta nest_filled, y          ; remember which player filled it (the NMI draws it)
+    
+    txa
+    pha
+    lda #4 ; amount do add to score
+    ldy #1 ; place in score to add to
+    ; praying that x is still the player index here
+    jsr add_score
+    pla
+    tax
 
     inc nests_filled
     lda nests_filled
@@ -195,14 +204,6 @@ nest_tiles:
     
     tya
     pha ; pushing y because I have no idea if it's being used somewhere
-
-    txa
-    pha
-    lda #4 ; amount do add to score
-    ldy #1 ; place in score to add to
-    jsr add_score
-    pla
-    tax
 
     jsr respawn_froggy
 

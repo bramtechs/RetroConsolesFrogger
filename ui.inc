@@ -31,6 +31,8 @@ BUTTONS_Y = TITLE_POSITION_Y + TITLE_HEIGHT + $03
 
 RESULTS_X = $07
 
+HUD_BORDER_OFFSET = $02
+
 ; TODO: move to a better spot
 
 UI_DIRTY = %10000000
@@ -222,14 +224,14 @@ highest_scoring_player: .res 1
     lda players_amount
     cmp #1
     bne @2p_mode
-        move_ppu 0, 0
+        move_ppu HUD_BORDER_OFFSET, 0
         ldy #0
         jsr draw_score
 
-        move_ppu 0, 1
+        move_ppu HUD_BORDER_OFFSET, 1
         jsr draw_lives
 
-        move_ppu (SCREEN_TILE_WIDTH - SCORE_DIGITS - get_size { txt_hi } ), 0
+        move_ppu (SCREEN_TILE_WIDTH - SCORE_DIGITS - get_size { txt_hi } ) - HUD_BORDER_OFFSET, 0
         draw_text txt_hi, x
 
         ldy #PLAYER_AMOUNT_MAX
@@ -238,18 +240,19 @@ highest_scoring_player: .res 1
         rts
 
     @2p_mode:
-        move_ppu 0, 0
+        move_ppu HUD_BORDER_OFFSET, 0
         ldy #0
         jsr draw_score
 
-        move_ppu 0, 1
+        move_ppu HUD_BORDER_OFFSET, 1
         jsr draw_lives
 
-        move_ppu SCREEN_TILE_WIDTH-SCORE_DIGITS, 0
+        move_ppu SCREEN_TILE_WIDTH-SCORE_DIGITS-HUD_BORDER_OFFSET, 0
         ldy #1
         jsr draw_score
 
-        move_ppu SCREEN_TILE_WIDTH-FROGGY_LIVES_MAX, 1
+        move_ppu SCREEN_TILE_WIDTH-FROGGY_LIVES_MAX-HUD_BORDER_OFFSET, 1
+        ldy #1
         jsr draw_lives
         rts
 .endproc
@@ -577,7 +580,6 @@ highest_scoring_player: .res 1
         jmp @move_offscreen
     :
         jsr check_high_score
-    :
 
     @move_offscreen:
     move_offscreen oam_cars, (NUMBER_OF_CARS*SPRITES_PER_CAR)
@@ -621,6 +623,7 @@ highest_scoring_player: .res 1
     rts
 .endproc
 
+.segment "RODATA"
 make_string txt_temp_score, "00000"
 
 make_string txt_1player, "SOLO"
