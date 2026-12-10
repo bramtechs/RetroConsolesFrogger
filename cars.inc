@@ -1,4 +1,4 @@
-NUMBER_OF_CARS = 10
+NUMBER_OF_CARS = 11
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
@@ -9,6 +9,11 @@ CAR_RIGHT_OFFSET = 1 * SIZE_OF_SPRITE
 CAR_PALETTE_INDEX = 2
 CHAR_CAR_FRONT = $0D
 CHAR_CAR_BACK = $0F
+
+CHAR_MOWER_FRONT = $1B
+CHAR_MOWER_BACK = $1D
+
+FLAG_IS_MOWER = %00000010
 
 .segment "ZEROPAGE"
 start_car_draw_offset: .res 1
@@ -48,6 +53,8 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
     init_car 7,     140,   (22*8), 1, %0000000
     init_car 8,     200, (24*8), 1, %00000001
     init_car 9,     160, (24*8), 1, %00000001
+
+    init_car 10,     200,  (12*8), 1, %00000010
 
     rts
 .endproc
@@ -187,12 +194,16 @@ update_car:
     lda cars_y_pos, X; y-coord
     sta oam_cars + CAR_LEFT_OFFSET + SPR_Y, Y
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_Y, Y
-
+    
     lda cars_x_pos, X; x-coord
     sta oam_cars + CAR_LEFT_OFFSET + SPR_X, Y
     clc
     adc #8 ; offset by 1 tile
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_X, Y
+
+    lda cars_config_flags, X
+    and #FLAG_IS_MOWER
+    bne @draw_mower
 
     lda cars_config_flags, X
 
@@ -226,7 +237,17 @@ update_car:
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
     lda #AFLAG_FLIP_X | CAR_PALETTE_INDEX
     sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
+    jmp @after_drawing
+@draw_mower:
+    lda #CHAR_MOWER_FRONT
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_INDEX, Y
+    lda #CAR_PALETTE_INDEX
+    sta oam_cars + CAR_LEFT_OFFSET + SPR_ATTRIBUTES, Y
 
+    lda #CHAR_MOWER_BACK
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_INDEX, Y
+    lda #CAR_PALETTE_INDEX
+    sta oam_cars + CAR_RIGHT_OFFSET + SPR_ATTRIBUTES, Y
 @after_drawing:
     rts
 .endproc
