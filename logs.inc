@@ -16,6 +16,7 @@ LOG_TOP_BODY    = $A0
 LOG_BOTTOM_BODY = $B0
 
 LOG_HEIGHT = 16
+STARTING_SPEED_LOGS = 1
 
 ; PPU addresses
 PPUADDR = $2006
@@ -47,6 +48,18 @@ body_count:   .res 1
 
         lda log_starting_pos_y, x
         sta logs_pos_y, x
+
+        lda #STARTING_SPEED_LOGS
+        sta log_speed, x
+        
+        lda log_starting_state, x
+        sta log_state, x
+
+        lda log_starting_lane_offset, x
+        sta log_lane_offset, x
+
+        lda log_starting_units, x
+        sta log_units, x
 
         inx
         cpx #NUMBER_OF_LOGS
@@ -202,15 +215,39 @@ body_count:   .res 1
     rts
 .endproc
 
-.segment "RODATA" 
+.proc increase_log_speed
+    ldx #0
+    @log_loop:
+        inc log_speed, x 
+        inx
+        cpx #NUMBER_OF_LOGS
+        bne @log_loop
+    rts
+.endproc
+
+.segment "BSS" 
 ; --- data for the logs ---
 
 ; state bit 0: 0 = move left, 1 = move right
 log_state:
-.byte %00000000, %00000000, %00000001, %00000001, %00000000, %00000000, %00000001
+.res NUMBER_OF_LOGS
 
 log_speed:
-.byte 1, 1, 1, 1, 1, 1, 1
+.res NUMBER_OF_LOGS
+
+
+log_lane_offset: ; lane index * 64 (offset into lane_rows, must be multiple of 64)
+.res NUMBER_OF_LOGS
+
+log_units: ; length in 16px units, minimum 2
+.res NUMBER_OF_LOGS
+
+
+
+.segment "RODATA"
+
+log_starting_state:
+.byte %00000000, %00000000, %00000001, %00000001, %00000000, %00000000, %00000001
 
 log_starting_pos_x:
 .byte 8 ,88, 168, 58, 123, 67, 42
@@ -218,8 +255,8 @@ log_starting_pos_x:
 log_starting_pos_y: ; must equal lane nametable row * 8
 .byte 32 ,32 ,48, 48, 64, 64, 80
 
-log_lane_offset: ; lane index * 64 (offset into lane_rows, must be multiple of 64)
-.byte 0, 0, 64, 64, 128, 128, 192
-
-log_units: ; length in 16px units, minimum 2
+log_starting_units:
 .byte 3, 3, 2, 3, 4, 2, 5
+
+log_starting_lane_offset:
+.byte 0, 0, 64, 64, 128, 128, 192
