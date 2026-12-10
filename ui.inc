@@ -460,7 +460,7 @@ highest_scoring_player: .res 1
         jmp @end
     :
     lda buttons_pressed
-    and #PAD_DOWN
+    and #(PAD_DOWN | PAD_SELECT)
     beq :++
         ldx selection
         inx
@@ -477,7 +477,7 @@ highest_scoring_player: .res 1
     :
 
     lda buttons_pressed
-    and #PAD_SELECT
+    and #PAD_START
     beq :+
         lda #GAME_STATE_TRANSITIONING
         sta game_status
