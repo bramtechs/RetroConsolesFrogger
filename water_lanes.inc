@@ -30,7 +30,7 @@ river_tile:  .res 1
 .segment "CODE"
 
 ; Main loop, every frame, after update_rivers and update_logs.
-.proc water_lane_update
+.proc update_water_lane
     jsr river_draw_lanes ; fill the lanes with animated water
     jsr draw_logs ; draw the logs on top of the water
     rts
