@@ -307,6 +307,7 @@ irq:
 		jsr init_cars
 		jsr init_logs
 		jsr init_splats
+		jsr reset_nests
 		
 		rts
 	@state_menu: ; Mark menu for redraw
