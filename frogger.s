@@ -214,14 +214,6 @@ wait_vblank2:
 		sta nmi_ready
 		jmp ppu_update_end
 cont_render:
-	; I think this is obsolete code, just want to make sure tho
-	;lda #STATE_DIRTY
-	;bit dirty_flags
-	;bvc :+
-	;	jsr initialize_state
-	;	lda #0
-	;	sta dirty_flags
-	;:
 	; transfer sprite OAM data using DMA
 	ldx #0
 	stx PPU_SPRRAM_ADDRESS
@@ -383,8 +375,28 @@ irq:
     rts
 .endproc
 
+.proc check_pause_key
+	; when in play scene check for pause input
+	lda game_status
+	cmp #GAME_STATE_ACTIVE
+	bne @end
+
+	lda buttons_pressed
+	ora buttons_pressed+1
+	and #PAD_START
+
+	beq @end
+	lda paused
+	eor #1
+	sta paused
+
+	@end:
+	rts
+.endproc
+
 .proc gameplay_loop
 	jsr poll_inputs ; read the gamepad buttons
+
 	jsr sound_update
 
 	lda game_status
@@ -396,18 +408,21 @@ irq:
 
 	@state_active:
 		jsr check_game_over
-		;lda game_status
-		;cmp #GAME_STATE_ACTIVE
-		;beq :+
-		;	rts ; skip game logic
-		; :
+		jsr check_pause_key
+
+		lda paused
+		cmp #1
+		beq @skip_update
+
 		jsr update_frogs; update position and direction of all frogs
-		jsr draw_frogs ; update OAM sprites of froggy
 		jsr update_cars ; move cars around
-		jsr draw_cars
 		jsr update_rivers ; advance river animation (drawn in NMI)
 		jsr update_logs ; move the logs
-		jsr water_lane_update ; calculate the tiles that need to be stored at the river
+		jsr update_water_lane ; calculate the tiles that need to be stored at the river
+
+	@skip_update:
+		jsr draw_frogs ; update OAM sprites of froggy
+		jsr draw_cars
 		
 		; Enable rendering
 		lda #1
