@@ -20,6 +20,7 @@ oam: .res 0	; sprite OAM data
 .include "splats.inc"; keep after other sprite drawing files
 .include "background.inc"
 .include "ui.inc"
+.include "ui_pause.inc"
 
 ;*****************************************************************
 ; Define NES control register values
@@ -253,8 +254,6 @@ loop:
 	stx nmi_ready
 ppu_update_end:
 
-	
-
 	; restore registers and return
 	pla
 	tay
@@ -338,7 +337,7 @@ irq:
 		jsr water_lane_nmi_upload
 		jsr nest_nmi_upload
 		jsr draw_hud
-		jsr draw_splats
+		jsr draw_pause_hud
 
 		lda #0
 		sta dirty_flags ; clear dirty flags
@@ -433,7 +432,8 @@ irq:
 	@skip_update:
 		jsr draw_frogs ; update OAM sprites of froggy
 		jsr draw_cars
-		
+		jsr draw_splats
+
 		; Enable rendering
 		lda #1
  		sta nmi_ready
