@@ -202,6 +202,8 @@ nest_tiles:
     beq @done
     dec nest_reset_timer
     bne @done
+    ; give everyone hp :D
+    jsr heal_everyone
     jmp reset_nests
 @done:
     rts

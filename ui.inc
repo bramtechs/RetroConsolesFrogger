@@ -148,14 +148,14 @@ highest_scoring_player: .res 1
         tax
         jsr draw_filled
 
-        lda #FROGGY_1P_LIVES_MAX
+        lda #FROGGY_LIVES_MAX
         sec
         sbc lives, y
         tax
         jsr draw_empty
         rts
     @odd:
-        lda #FROGGY_1P_LIVES_MAX
+        lda #FROGGY_LIVES_MAX
         sec
         sbc lives, y
         tax
@@ -185,7 +185,7 @@ highest_scoring_player: .res 1
             sta PPU_VRAM_IO
             
             inx
-            cpx #FROGGY_1P_LIVES_MAX
+            cpx #FROGGY_LIVES_MAX
             bne @live_loop
         @live_loop_end:
 
@@ -215,7 +215,7 @@ highest_scoring_player: .res 1
     ldy #1
     jsr draw_score
 
-    move_ppu SCREEN_TILE_WIDTH-FROGGY_1P_LIVES_MAX, 1
+    move_ppu SCREEN_TILE_WIDTH-FROGGY_LIVES_MAX, 1
     jsr draw_lives
     rts
 .endproc
@@ -463,6 +463,22 @@ highest_scoring_player: .res 1
     beq :+
         jmp reset
     :
+    rts
+.endproc
+
+.proc heal_everyone
+    ldy #0
+    @player_loop:
+        lda lives, y
+        cmp #FROGGY_LIVES_MAX
+        beq @skip_healing
+            sec
+            adc #0
+            sta lives, y
+        @skip_healing:
+        iny
+        cpy players_amount
+        bne @player_loop
     rts
 .endproc
 

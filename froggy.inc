@@ -1,9 +1,6 @@
 ; --- CONSTANTS --- 
-FROGGY_1P_LIVES = 3
-FROGGY_1P_LIVES_MAX = 5
-
-FROGGY_2P_LIVES = 3
-FROGGY_2P_LIVES_MAX = 5
+FROGGY_LIVES = 5
+FROGGY_LIVES_MAX = 5
 
 FROGGY_SPEED = 2 ; speed of froggy in pixels per frame 
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
@@ -101,7 +98,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         sta froggy_state
 
         ; set up lives
-        lda #FROGGY_1P_LIVES
+        lda #FROGGY_LIVES
         sta lives
 
         jmp @end_frogs_init
@@ -114,7 +111,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         sta froggy_y_pos
 
         ; set up lives
-        lda #FROGGY_2P_LIVES
+        lda #FROGGY_LIVES
         sta lives
 
         ldx #1 ; second player
@@ -124,7 +121,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         sta froggy_y_pos, x
 
         ; set up lives
-        lda #FROGGY_2P_LIVES
+        lda #FROGGY_LIVES
         sta lives, x
 
         ;let both frogs face up
