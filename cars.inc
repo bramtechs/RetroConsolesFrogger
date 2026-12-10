@@ -108,6 +108,16 @@ update_car:
     rts
 .endproc
 
+.proc increment_car_speed
+    ldx #0
+    @car_loop:
+        inc cars_speed, x
+        inx
+        cpx #NUMBER_OF_CARS
+        bne @car_loop
+    rts
+.endproc
+
 ; set X and Y registers to car position
 .proc check_froggy_collisions
     stx box_x

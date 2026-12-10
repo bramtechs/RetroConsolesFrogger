@@ -175,6 +175,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         ; if the x pos of the frog is larger the the FROGGY_MAX_X_POS, we are clipping through the edge of the screen
         ; so we kill the frog
         jsr hurt_froggy
+        jsr play_drop_sfx
         
         @next_frog:
         inx
