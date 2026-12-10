@@ -310,6 +310,7 @@ irq:
 		jsr play_music
 
 		jsr init_background
+		jsr init_scores
 		; place our car sprites on the screen
 		jsr init_frogs ; initialize the frog position and direction
 		jsr init_cars
