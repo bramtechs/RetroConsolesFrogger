@@ -1,4 +1,4 @@
-NUMBER_OF_CARS = 11
+NUMBER_OF_CARS = 12
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
@@ -44,17 +44,17 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 
 .proc init_cars
     init_car 0,     60,  (16*8), 1, %00000001
-    init_car 1,     120,  (16*8), 1, %00000001
-    init_car 2,     160,  (18*8), 1, %00000000
-    init_car 3,     100, (18*8), 1, %00000000
-    init_car 4,     80,  (20*8), 1, %00000001
-    init_car 5,     5,   (20*8), 1, %00000001
-    init_car 6,     80,   (22*8), 1, %00000000
-    init_car 7,     140,   (22*8), 1, %0000000
-    init_car 8,     200, (24*8), 1, %00000001
-    init_car 9,     160, (24*8), 1, %00000001
-
-    init_car 10,     200,  (12*8), 1, %00000010
+    init_car 1,     200,  (28*8), 1, %00000010
+    init_car 2,     120,  (16*8), 1, %00000001
+    init_car 3,     160,  (18*8), 1, %00000000
+    init_car 4,     100, (18*8), 1, %00000000
+    init_car 5,     80,  (20*8), 1, %00000001
+    init_car 6,     5,   (20*8), 1, %00000001
+    init_car 7,     80,   (22*8), 1, %00000000
+    init_car 8,     140,   (22*8), 1, %0000000
+    init_car 9,     200, (24*8), 1, %00000001
+    init_car 10,     160, (24*8), 1, %00000001
+    init_car 11,     200,  (12*8), 1, %00000010
 
     rts
 .endproc
