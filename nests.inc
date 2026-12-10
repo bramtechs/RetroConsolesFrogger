@@ -229,7 +229,8 @@ nest_tiles:
 ; Empties all nests
 .proc reset_nests
     jsr increase_log_speed
-
+    jsr increment_car_speed
+    
     lda #0
     sta nests_filled
     ldy #(NEST_COUNT - 1)
