@@ -154,8 +154,16 @@ nest_tiles:
     ; not in a nest: on the top row that means we jumped into the hedge between the nests
     lda froggy_y_pos, x
     cmp #NEST_Y_POS
-    beq @respawn
+    beq @hedge
     rts
+
+@hedge:
+    txa                         ; keep the player index safe
+    pha
+    jsr play_squash_sfx
+    pla
+    tax
+    jmp @respawn
 
 @found:
     lda nest_filled, y
@@ -192,7 +200,6 @@ nest_tiles:
 
     pla
     tay
-    jsr play_squash_sfx
 @done:
     rts
 .endproc
