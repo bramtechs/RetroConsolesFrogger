@@ -216,10 +216,18 @@ body_count:   .res 1
 .endproc
 
 .proc increase_log_speed
-    ;TODO jens document
+    ;todo document
     lda current_level
-    cmp #%00000001 ; check is even
+    and #%00000011 
+    cmp #1
     beq @speed_up_uneven_logs
+
+    and #%00000011
+    cmp #3
+    beq @speed_up_even_logs
+
+    jmp @skip_speedup
+
     @speed_up_even_logs:
         ldx #0
         jmp @log_loop
@@ -238,6 +246,8 @@ body_count:   .res 1
 
         cpx #NUMBER_OF_LOGS
         bcc @log_loop 
+
+    @skip_speedup:
     rts
 .endproc
 

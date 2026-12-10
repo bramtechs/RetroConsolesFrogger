@@ -119,14 +119,24 @@ update_car:
 .endproc
 
 .proc increment_car_speed
+    ;todo document
     lda current_level
-    cmp #%00000001 ; check is even
+    and #%00000011
+    cmp #0
     beq @speed_up_uneven_cars
+
+    and #%00000011
+    cmp #2
+    beq @speed_up_even_cars
+
+    jmp @skip_speedup
+
     @speed_up_even_cars:
         ldx #0
         jmp @car_loop
     @speed_up_uneven_cars:
         ldx #2
+
 
     @car_loop:
         ; incerement by 2 to only update even or uneven 
@@ -140,6 +150,8 @@ update_car:
 
         cpx #NUMBER_OF_CARS
         bcc @car_loop
+
+    @skip_speedup:
     rts
 .endproc
 
