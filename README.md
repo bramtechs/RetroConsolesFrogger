@@ -12,9 +12,9 @@
 
 # Tasks
 ## Unassigned
-- [ ] (requirement) Proper restart
-- [ ] (requirement) Score
-- [ ] (optional) Player death animation
+- [X] (requirement) Proper restart (on death)
+- [X] (requirement) Score
+- [X] (optional) Player death animation (splats ig)
 
 ## small fixes that need to happen
 
@@ -36,12 +36,12 @@
 ## Julian
 - [x] Sprite rendering
 - [x] 8x16 sprites
-- [ ] Main Menu & Game Over
+- [X] Main Menu & Game Over
 
 ## Bram
 - [X] Cars
 - [X] Collision detection
-- [ ] do not interleave car state
+- [X] do not interleave car state
 - [X] Grass
-- [ ] Flickering sprites
-- [ ] Blood splatter on frog death
+- [X] Flickering sprites (only cars)
+- [X] Blood splatter on frog death
