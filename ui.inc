@@ -18,12 +18,16 @@ TITLE_COLUMN_START = $00
 TITLE_COLUMN_END = $0F
 
 TITLE_WIDTH = TITLE_COLUMN_END - TITLE_COLUMN_START
+TITLE_HEIGHT = ((TITLE_ROW_END-TITLE_ROW_START)>>4)
 
 TITLE_POSITION_X = (SCREEN_TILE_WIDTH/2)-(TITLE_WIDTH/2);-(SCREEN_TILE_WIDTH/2)
 TITLE_POSITION_Y = $04
 
 GAME_OVER_HEIGHT = $06
 START_HINT_HEIGHT = $16
+
+BUTTONS_X = $0A
+BUTTONS_Y = TITLE_POSITION_Y + TITLE_HEIGHT + $03
 
 ; TODO: move to a better spot
 
@@ -268,13 +272,11 @@ highest_scoring_player: .res 1
     jsr draw_title
 
     ldy #0
-    move_ppu $00, $08
-
+    move_ppu BUTTONS_X, BUTTONS_Y
     draw_selector 0
     draw_text txt_1player, x
 
-    move_ppu $00, $0A
-    
+    move_ppu BUTTONS_X, BUTTONS_Y+2
     draw_selector 1
     draw_text txt_2player, x
     rts
@@ -553,8 +555,8 @@ highest_scoring_player: .res 1
 
 make_string txt_temp_score, "00000"
 
-make_string txt_1player, "1-P"
-make_string txt_2player, "2-P"
+make_string txt_1player, "SOLO"
+make_string txt_2player, "VERSUS"
 
 make_string txt_gameover, "GAME OVER"
 make_string txt_hiscore, "HI SCORE"
