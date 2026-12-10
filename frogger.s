@@ -301,6 +301,10 @@ irq:
 	beq @state_game_over
 
 	@state_active:
+		; start the background music
+		lda #MUSIC_MAIN
+		jsr play_music
+		
 		jsr init_background
 		; place our car sprites on the screen
 		jsr init_frogs ; initialize the frog position and direction
@@ -427,10 +431,6 @@ irq:
 	
  	; get the screen to render
  	jsr ppu_update
-
-	; start the background music
-	lda #MUSIC_MAIN
-	jsr play_music
 
  mainloop:
  	; skip updating if a change has not been drawn

@@ -11,6 +11,15 @@ SELECTION_MAX = 1
 PLAYER_AMOUNT_MAX = 2 ; literally only used here rn lol
 SCORE_DIGITS = 5
 
+TITLE_ROW_START = $C0
+TITLE_ROW_END = $F0
+
+TITLE_COLUMN_START = $00
+TITLE_COLUMN_END = $0F
+
+TITLE_POSITION_X = $00
+TITLE_POSITION_Y = $00
+
 ; TODO: move to a better spot
 
 UI_DIRTY = %10000000
@@ -220,7 +229,36 @@ highest_scoring_player: .res 1
     rts
 .endproc
 
+
+.mac fill_row first_column, last_column
+    ldx #(first_column)
+    :
+    stx PPU_VRAM_IO
+    txa
+    inx
+    and #$0F
+    cmp #(last_column)
+    bne :-
+.endmac
+
+.proc draw_title ; uses hardcoded positions, idc, it's an nes game
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y
+    fill_row $C0, TITLE_COLUMN_END
+    
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y+1
+    fill_row $D0, TITLE_COLUMN_END
+
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y+2
+    fill_row $E0, TITLE_COLUMN_END
+
+    move_ppu TITLE_POSITION_X, TITLE_POSITION_Y+3
+    fill_row $F0, TITLE_COLUMN_END
+    rts
+.endproc
+
 .proc draw_menu
+    jsr draw_title
+
     ldy #0
     move_ppu $00, $08
 
@@ -294,8 +332,6 @@ highest_scoring_player: .res 1
             draw_text txt_tie, x
             rts
 .endproc
-
-.segment "CODE"
 
 .proc check_winning_player ; just hardcoding the player count atp because I don't think I could make it more dynamic without adding 500 more instructions
     ldy #SCORE_DIGITS-1
@@ -436,21 +472,24 @@ highest_scoring_player: .res 1
     rts
 .endproc
 
-.proc init_game_over
-    ldx #(NUMBER_OF_CARS*SPRITES_PER_CAR)
+.mac move_offscreen oam_addr, sprite_count
+    ldx #(sprite_count)
     ldy #0
-
-    @car_loop:
-        lda #$FF
-        sta oam_cars + SPR_Y, y
+    :
+        lda #$FF ; offscreen y
+        sta oam_addr + SPR_Y, y
         tya
         clc
         adc #SIZE_OF_SPRITE
         tay
         dex
-        beq @car_loop_end
-        jmp @car_loop
-    @car_loop_end:
+        bne :-
+.endmac
+
+.proc init_game_over
+    move_offscreen oam_cars, (NUMBER_OF_CARS*SPRITES_PER_CAR)
+    move_offscreen oam_splats, (SPLATS_COUNT*SPRITES_PER_SPLAT)
+    move_offscreen oam_froggy, (PLAYER_AMOUNT_MAX*SPRITES_PER_FROGGY)
     rts
 .endproc
 
@@ -461,7 +500,14 @@ highest_scoring_player: .res 1
     lda buttons_pressed
     and #(PAD_START | PAD_SELECT)
     beq :+
-        jmp reset
+        lda #GAME_STATE_TRANSITIONING
+        sta game_status
+        lda #GAME_STATE_MENU
+        sta next_status
+        
+
+        lda #2
+        sta nmi_ready
     :
     rts
 .endproc
