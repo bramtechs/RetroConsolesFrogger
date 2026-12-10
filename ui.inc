@@ -250,6 +250,7 @@ highest_scoring_player: .res 1
         jsr draw_score
 
         move_ppu SCREEN_TILE_WIDTH-FROGGY_LIVES_MAX, 1
+        ldy #1
         jsr draw_lives
         rts
 .endproc
@@ -577,7 +578,6 @@ highest_scoring_player: .res 1
         jmp @move_offscreen
     :
         jsr check_high_score
-    :
 
     @move_offscreen:
     move_offscreen oam_cars, (NUMBER_OF_CARS*SPRITES_PER_CAR)

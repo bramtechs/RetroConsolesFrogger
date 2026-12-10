@@ -203,7 +203,6 @@ wait_vblank2:
 		lda #0
 		sta PPU_MASK
 		jsr initialize_state
-		jsr draw_state
 
 		jmp ppu_update_end
 	@check_ready:
