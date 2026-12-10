@@ -19,8 +19,13 @@ TILES_PER_ROW = 32
 ; per lane: 32 tiles of the top row, then 32 tiles of the bottom row
 ; for now only 4 lanes allowed or 8 tile rows, more then that overflows an 8 bit number
 ; so we cant represent the offset in the water_lane_rows
-water_lane_rows: .res LANE_COUNT * 2 * 32 ; stores which tile to use
+water_lane_rows:  .res LANE_COUNT * 2 * 32 ; stores which tile to use
+river_row_offset: .res LANE_COUNT * 2
+river_row_active: .res 1
 
+.segment "ZEROPAGE"
+river_timer: .res 1 ; counts frames until the next tile swapcla
+river_tile:  .res 1
 
 .segment "CODE"
 
@@ -28,6 +33,66 @@ water_lane_rows: .res LANE_COUNT * 2 * 32 ; stores which tile to use
 .proc water_lane_update
     jsr river_draw_lanes ; fill the lanes with animated water
     jsr draw_logs ; draw the logs on top of the water
+    rts
+.endproc
+
+
+.proc update_rivers
+    inc river_timer
+
+    lda river_timer
+    cmp #RIVER_ANIM_SPEED
+    bne @done
+
+    lda #0
+    sta river_timer
+
+    ldx river_row_active
+    inc river_row_offset, X
+
+    cpx #(LANE_COUNT * 2)
+    bcs @skip
+    ldx #0
+
+@skip:
+    inc river_row_active
+    lda river_row_active
+    cmp #(LANE_COUNT * 2)
+    bcc @done
+    lda #0
+    sta river_row_active
+
+@done:
+    rts
+.endproc
+
+; TODO: jens rewrite function
+.proc river_draw_lanes
+    ldx #0 ; row: 0 untill RIVER_ROWS - 1
+    ldy #0 ; cell of lane_rows 0 untill 127
+    @row:
+        lda river_row_offset, x ; this row's animation offset
+        and #1 ; keep only odd or even
+        beq @tile1
+            lda #TILE_RIVER_0 
+            jmp @end_tile_select
+        @tile1:
+            lda #TILE_RIVER_1
+
+        @end_tile_select:
+        sta river_tile 
+        @cell:
+            lda river_tile ; A = tile for this column
+            sta water_lane_rows, y ; put it on the board
+            eor #1 ; flip the last bit to toggle between the two tiles each cell
+            sta river_tile
+            iny ; next cell
+            tya
+            and #31 ; becomes 0 when a new row of 32 cells starts
+            bne @cell
+        inx ; next row
+        cpx #(LANE_COUNT * 2)
+        bne @row
     rts
 .endproc
 
@@ -80,4 +145,3 @@ water_lane_rows: .res LANE_COUNT * 2 * 32 ; stores which tile to use
 
     rts
 .endproc
-

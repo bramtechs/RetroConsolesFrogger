@@ -192,6 +192,7 @@ nest_tiles:
 
     pla
     tay
+    jsr play_squash_sfx
 @done:
     rts
 .endproc

@@ -17,6 +17,7 @@ oam: .res 0	; sprite OAM data
 .include "cars.inc"
 .include "water_lanes.inc"
 .include "logs.inc"
+.include "splats.inc"; keep after other sprite drawing files
 .include "background.inc"
 .include "ui.inc"
 
@@ -305,6 +306,7 @@ irq:
 		jsr init_frogs ; initialize the frog position and direction
 		jsr init_cars
 		jsr init_logs
+		jsr init_splats
 		
 		rts
 	@state_menu: ; Mark menu for redraw
@@ -333,6 +335,7 @@ irq:
 		jsr water_lane_nmi_upload
 		jsr nest_nmi_upload
 		jsr draw_hud
+		jsr draw_splats
 		rts
 	@state_menu:
 		lda #UI_DIRTY
