@@ -390,6 +390,15 @@ irq:
 	eor #1
 	sta paused
 
+	; music state
+	cmp #1
+	beq @pause_music
+@resume_music:
+	jsr famistudio_music_play
+	jmp @end
+@pause_music:
+	jsr famistudio_music_pause
+
 	@end:
 	rts
 .endproc
