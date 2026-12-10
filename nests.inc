@@ -19,6 +19,7 @@ nests_filled:      .res 1          ; how many nests are filled this round
 nest_reset_timer:  .res 1          ; counts down once all nests are filled, 0 = not running
 nest_tmp:          .res 1
 nest_rows:         .res 1
+current_level:     .res 1
 
 .segment "RODATA"
 ; x position of each nest, same coordinates as a frog standing in the nest
@@ -222,6 +223,8 @@ nest_tiles:
     ; give everyone hp :D
     jsr heal_everyone
     jsr reset_nests
+
+    inc current_level
     jsr increase_log_speed
     jsr increment_car_speed
     

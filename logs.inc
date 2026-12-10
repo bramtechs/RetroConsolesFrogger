@@ -1,4 +1,4 @@
-NUMBER_OF_LOGS = 7
+NUMBER_OF_LOGS = 8
 
 
 LOG_DIRECTION_STATE = %00000001   ; bit 1 set = right, bit 1 clear = left
@@ -216,12 +216,28 @@ body_count:   .res 1
 .endproc
 
 .proc increase_log_speed
-    ldx #0
+    ;TODO jens document
+    lda current_level
+    cmp #%00000001 ; check is even
+    beq @speed_up_uneven_logs
+    @speed_up_even_logs:
+        ldx #0
+        jmp @log_loop
+    @speed_up_uneven_logs:
+        ldx #2
+
     @log_loop:
+        ; incerement by 2 to only update even or uneven 
+
         inc log_speed, x 
         inx
+        inc log_speed, x 
+        inx
+        inx
+        inx
+
         cpx #NUMBER_OF_LOGS
-        bne @log_loop
+        bcc @log_loop 
     rts
 .endproc
 
@@ -247,16 +263,16 @@ log_units: ; length in 16px units, minimum 2
 .segment "RODATA"
 
 log_starting_state:
-.byte %00000000, %00000000, %00000001, %00000001, %00000000, %00000000, %00000001
+.byte %00000000, %00000000, %00000001, %00000001, %00000000, %00000000, %00000001, %00000001
 
 log_starting_pos_x:
-.byte 8 ,88, 168, 58, 123, 67, 42
+.byte 8 ,88, 168, 58, 123, 67, 42, 180
 
 log_starting_pos_y: ; must equal lane nametable row * 8
-.byte 32 ,32 ,48, 48, 64, 64, 80
+.byte 32 ,32 ,48, 48, 64, 64, 80, 80
 
 log_starting_units:
-.byte 3, 3, 2, 3, 4, 2, 5
+.byte 3, 3, 2, 3, 4, 2, 5, 2
 
 log_starting_lane_offset:
-.byte 0, 0, 64, 64, 128, 128, 192
+.byte 0, 0, 64, 64, 128, 128, 192, 192

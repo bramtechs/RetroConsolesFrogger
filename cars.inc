@@ -1,4 +1,4 @@
-NUMBER_OF_CARS = 7
+NUMBER_OF_CARS = 10
 SIZE_OF_CAR = 4
 SPRITES_PER_CAR = 2
 CAR_OAM_SIZE = SPRITES_PER_CAR * SIZE_OF_SPRITE
@@ -40,11 +40,14 @@ oam_cars: .res CAR_OAM_SIZE * NUMBER_OF_CARS
 .proc init_cars
     init_car 0,     60,  (16*8), 1, %00000001
     init_car 1,     120,  (16*8), 1, %00000001
-    init_car 2,     160,  (16*8), 1, %00000001
+    init_car 2,     160,  (18*8), 1, %00000000
     init_car 3,     100, (18*8), 1, %00000000
-    init_car 4,     20,  (20*8), 1, %00000001
-    init_car 5,     5,   (22*8), 1, %00000001
-    init_car 6,     200, (24*8), 1, %00000000
+    init_car 4,     80,  (20*8), 1, %00000001
+    init_car 5,     5,   (20*8), 1, %00000001
+    init_car 6,     80,   (22*8), 1, %00000000
+    init_car 7,     140,   (22*8), 1, %0000000
+    init_car 8,     200, (24*8), 1, %00000001
+    init_car 9,     160, (24*8), 1, %00000001
 
     rts
 .endproc
@@ -109,12 +112,27 @@ update_car:
 .endproc
 
 .proc increment_car_speed
-    ldx #0
+    lda current_level
+    cmp #%00000001 ; check is even
+    beq @speed_up_uneven_cars
+    @speed_up_even_cars:
+        ldx #0
+        jmp @car_loop
+    @speed_up_uneven_cars:
+        ldx #2
+
     @car_loop:
-        inc cars_speed, x
+        ; incerement by 2 to only update even or uneven 
+
+        inc cars_speed, x 
         inx
+        inc cars_speed, x 
+        inx
+        inx
+        inx
+
         cpx #NUMBER_OF_CARS
-        bne @car_loop
+        bcc @car_loop
     rts
 .endproc
 
