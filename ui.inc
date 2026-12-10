@@ -416,7 +416,7 @@ highest_scoring_player: .res 1
     :
 
     lda buttons_pressed
-    and #PAD_START
+    and #PAD_SELECT
     beq :+
         lda #GAME_STATE_TRANSITIONING
         sta game_status
