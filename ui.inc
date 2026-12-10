@@ -17,8 +17,13 @@ TITLE_ROW_END = $F0
 TITLE_COLUMN_START = $00
 TITLE_COLUMN_END = $0F
 
-TITLE_POSITION_X = $00
-TITLE_POSITION_Y = $00
+TITLE_WIDTH = TITLE_COLUMN_END - TITLE_COLUMN_START
+
+TITLE_POSITION_X = (SCREEN_TILE_WIDTH/2)-(TITLE_WIDTH/2);-(SCREEN_TILE_WIDTH/2)
+TITLE_POSITION_Y = $04
+
+GAME_OVER_HEIGHT = $06
+START_HINT_HEIGHT = $16
 
 ; TODO: move to a better spot
 
@@ -26,6 +31,7 @@ UI_DIRTY = %10000000
 STATE_DIRTY = %01000000
 
 .segment "ZEROPAGE"
+flicker_counter: .res 1
 dirty_flags: .res 1
 selection: .res 1
 game_status: .res 1
@@ -87,7 +93,9 @@ highest_scoring_player: .res 1
     .asciiz literal
     .ident(.concat(.string(name), "_end")):
 .endmac
-.define get_size(name) (.ident(.concat(.string(name), "_end")) - .ident(.string(name)))
+
+.define get_size(name) <((.ident(.concat(.string(name), "_end")) - .ident(.string(name))))
+
 
 .proc draw_score ; Y should be the player index
     tya
@@ -291,15 +299,18 @@ highest_scoring_player: .res 1
 .endproc
 
 .proc draw_game_over
+    move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_pressstart } / 2)), START_HINT_HEIGHT
+    draw_text txt_pressstart, x
+
     lda players_amount
     cmp #1
     bne @multiplayer
     
     @singleplayer:
         ; lonely mode
-        move_ppu 0, 0
+        move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_gameover } / 2)), GAME_OVER_HEIGHT
         draw_text txt_gameover, x
-        move_ppu 0, 1
+        move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_hiscore } + SCORE_DIGITS) / 2), (GAME_OVER_HEIGHT + 2)
         draw_text txt_hiscore, x
         lda #TILE_ZERO
         sta PPU_VRAM_IO
@@ -317,7 +328,7 @@ highest_scoring_player: .res 1
         tay
         cpy #$FF
         beq @everyone_lost
-            move_ppu 0, 0
+            move_ppu (SCREEN_TILE_WIDTH/2 - .strlen("PLAYER X WIN")/2), GAME_OVER_HEIGHT
             draw_text txt_player, x
             lda #TILE_ZERO
             sta PPU_VRAM_IO
@@ -328,9 +339,10 @@ highest_scoring_player: .res 1
             draw_text txt_win, x
             rts
         @everyone_lost:
-            move_ppu 0, 0
+            move_ppu (SCREEN_TILE_WIDTH/2 - (get_size { txt_tie } / 2)), GAME_OVER_HEIGHT
             draw_text txt_tie, x
             rts
+
 .endproc
 
 .proc check_winning_player ; just hardcoding the player count atp because I don't think I could make it more dynamic without adding 500 more instructions
@@ -354,6 +366,17 @@ highest_scoring_player: .res 1
         lda #1
         sta highest_scoring_player
         rts
+.endproc
+
+.proc init_scores
+    lda #0
+    ldx #(SCORE_DIGITS * PLAYER_AMOUNT_MAX)
+    @score_loop:
+        dex
+        sta scores, x
+        bne @score_loop ; z SHOULDNT have been reset by sta
+
+    rts
 .endproc
 
 ; A is the score you want to add
@@ -538,3 +561,4 @@ make_string txt_hiscore, "HI SCORE"
 make_string txt_player, "PLAYER"
 make_string txt_win, " WIN"
 make_string txt_tie, "GAME TIE"
+make_string txt_pressstart, "PRESS START"
