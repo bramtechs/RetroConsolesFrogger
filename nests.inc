@@ -176,7 +176,22 @@ nest_tiles:
 @respawn:
     lda #0
     sta froggy_buffered_input, x ; drop any queued jump
+    
+    tya
+    pha ; pushing y because I have no idea if it's being used somewhere
+
+    txa
+    pha
+    lda #4 ; amount do add to score
+    ldy #1 ; place in score to add to
+    jsr add_score
+    pla
+    tax
+
     jsr respawn_froggy
+
+    pla
+    tay
     jsr play_squash_sfx
 @done:
     rts
@@ -188,6 +203,8 @@ nest_tiles:
     beq @done
     dec nest_reset_timer
     bne @done
+    ; give everyone hp :D
+    jsr heal_everyone
     jmp reset_nests
 @done:
     rts

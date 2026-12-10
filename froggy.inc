@@ -1,4 +1,7 @@
 ; --- CONSTANTS --- 
+FROGGY_LIVES = 5
+FROGGY_LIVES_MAX = 5
+
 FROGGY_SPEED = 2 ; speed of froggy in pixels per frame 
 FROGGY_JUMP_DISTANCE = 16 ; the amount of pixels froggy moves in a single jump (must be divisible by FROGGY_SPEED)
 FROGGY_SIZE = 16 ; the size of the frog, 2x2 sprite
@@ -94,6 +97,10 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         lda #FROGGY_DIRECTION_UP
         sta froggy_state
 
+        ; set up lives
+        lda #FROGGY_LIVES
+        sta lives
+
         jmp @end_frogs_init
     @two_player_mode_init:
         ; 2 player mode:
@@ -103,11 +110,19 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         lda #FROGGY_START_POS_Y_P1
         sta froggy_y_pos
 
+        ; set up lives
+        lda #FROGGY_LIVES
+        sta lives
+
         ldx #1 ; second player
         lda #FROGGY_START_POS_X_P2
         sta froggy_x_pos, x
         lda #FROGGY_START_POS_Y_P2
         sta froggy_y_pos, x
+
+        ; set up lives
+        lda #FROGGY_LIVES
+        sta lives, x
 
         ;let both frogs face up
         lda #FROGGY_DIRECTION_UP
@@ -121,6 +136,8 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 .proc update_frogs ; main update function for updating all frogs
     ldx #0
     @frogs_loop:
+        lda lives, x
+        beq @next_frog ; frog is ded
 
         txa
         pha ; push X on the stack
@@ -132,6 +149,8 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
         pla
         tax ; retrieve X from stack
         jsr check_nest_reached
+
+        @next_frog:
         inx
         cpx players_amount
         bne @frogs_loop
@@ -155,7 +174,7 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
         ; if the x pos of the frog is larger the the FROGGY_MAX_X_POS, we are clipping through the edge of the screen
         ; so we kill the frog
-        jsr respawn_froggy
+        jsr hurt_froggy
         
         @next_frog:
         inx
@@ -173,10 +192,19 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
 
     ; if the center of the frog is in a water lane
     jsr play_drop_sfx
-    jsr respawn_froggy
+    jsr hurt_froggy
     jmp @next_player
     :
 .endmacro
+
+.proc hurt_froggy
+    ldy lives, x
+    dey
+    sty lives, x
+    
+    jsr respawn_froggy
+    rts
+.endproc
 
 .proc handle_frog_water_collision
     ldx #0
@@ -377,9 +405,11 @@ oam_froggy:    .res SPRITES_PER_FROGGY * SIZE_OF_SPRITE * 2 ; 2 players
     rts
 .endproc
 
-; store player idx in X to select which froggy gets killed,
-; in 1 player mode this is not necessary
-.proc respawn_froggy
+.proc respawn_froggy ; store player idx in X to select which froggy gets killed, in 1 player mode this is not necessary
+    lda #UI_DIRTY ; update UI because at least SOMETHING must have changed
+    ora dirty_flags
+    sta dirty_flags
+
     lda players_amount
     cmp #1 
     bne two_player_mode_respawn
