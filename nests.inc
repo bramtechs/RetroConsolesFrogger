@@ -9,7 +9,7 @@ NEST_Y_POS        = FROGGY_MIN_Y_POS           ; same coordinates as a frog stan
 NEST_TILE_ROW     = (NEST_Y_POS + 1) / 8       ; first tile row of the nests (2)
 NEST_TILE_WIDTH   = 2
 NEST_TILE_HEIGHT  = 2
-NEST_RESET_DELAY  = 90 ; frames between the last nest being filled and the nests being emptied again
+NEST_RESET_DELAY  = 30 ; frames between the last nest being filled and the nests being emptied again
 
 NEST_LOWEWST_Y_POS = 24 ; starting y level from the bottom in pixels
 
