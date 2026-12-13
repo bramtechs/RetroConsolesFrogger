@@ -10,14 +10,6 @@
 - Pausing
 - Presentation (15 min)
 
-# Tasks
-## Unassigned
-- [X] (requirement) Proper restart (on death)
-- [X] (requirement) Score
-- [X] (optional) Player death animation (splats ig)
-
-## small fixes that need to happen
-
 ## Jens
 - [x] Controller input
 - [x] Smooth player movement with input buffering
@@ -37,6 +29,8 @@
 - [x] Sprite rendering
 - [x] 8x16 sprites
 - [X] Main Menu & Game Over
+- [X] Restart
+- [X] Score
 
 ## Bram
 - [X] Cars
