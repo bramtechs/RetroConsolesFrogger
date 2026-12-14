@@ -1,41 +1,21 @@
-# Note
-**Important:** Set your emulator to PAL mode!
+# Froggy
 
-# Requirements
-- Quality
-- Sound
-- Score
-- Intro screen
-- Proper restart
-- Pausing
-- Presentation (15 min)
+Group Name: SqrLength
+Members: Oleg Borysenko, Jens Coppens, Bram Deraeve, Julian Stoops
 
-## Jens
-- [x] Controller input
-- [x] Smooth player movement with input buffering
-- [x] Map boundaries for froggy (not being able to jump outside the screen)
-- [x] 2 Player Mode
-- [x] Logs
-- [x] Player moves on logs
+## How to play
 
-## Oleg
-- [x] Road background tiles
-- [x] Sound
-- [x] Player jump animation
-- [x] Pause
-- [x] Nests
+**Important:** Set your emulator to PAL mode! NTSC is not supported.
 
-## Julian
-- [x] Sprite rendering
-- [x] 8x16 sprites
-- [X] Main Menu & Game Over
-- [X] Restart
-- [X] Score
+In Solo mode, try to fill all the nest boxes at the top of the level.
 
-## Bram
-- [X] Cars
-- [X] Collision detection
-- [X] do not interleave car state
-- [X] Grass
-- [X] Flickering sprites (only cars)
-- [X] Blood splatter on frog death
+In Versus mode, try to fill the most amount of boxes before you lose all your lives.
+
+## Keybindings
+
+- WASD/Arrow keys/DPad move the Frog(s) around, menu navigation
+- Start button for menu selection, pausing the game.
+
+## Source
+
+https://github.com/bramtechs/RetroConsolesFrogger.git
